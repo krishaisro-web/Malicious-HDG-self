@@ -1,0 +1,95 @@
+{
+  "status": "POSITIVE_RESULT",
+  "is_positive_result": true,
+  "checkpoint": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_42.pt",
+  "base_sage_tpr_at_01pct_fpr": 0.0141,
+  "intervention_tpr_at_01pct_fpr": 0.0499,
+  "delta_tpr": 0.0358,
+  "bootstrap_ci_95": [
+    0.033,
+    0.0387
+  ],
+  "stop_rule_threshold": 0.03,
+  "finetune_metrics": {
+    "roc_auc": 0.9022,
+    "pr_auc": 0.635,
+    "f1": 0.6075,
+    "precision": 0.6446,
+    "recall": 0.5744,
+    "specificity": 0.9608,
+    "threshold": 0.655,
+    "test_counts": {
+      "total": 137450,
+      "positives": 15122,
+      "negatives": 122328,
+      "sample_prevalence": 0.11
+    },
+    "confusion_matrix": {
+      "tp": 8686,
+      "tn": 117538,
+      "fp": 4790,
+      "fn": 6436
+    },
+    "operating_points": {
+      "tpr_at_1.0pct_fpr": {
+        "tpr": 0.3396,
+        "threshold": 0.693,
+        "realised_test_fpr": 0.010039,
+        "f1_at_operating_point": 0.478,
+        "precision_at_operating_point": 0.807,
+        "recall_at_operating_point": 0.3396,
+        "prevalence_adjusted_precision": {
+          "pi_1.0pct": 0.2547,
+          "pi_0.1pct": 0.0328
+        },
+        "expected_fp": 1223,
+        "warning": null
+      },
+      "tpr_at_0.1pct_fpr": {
+        "tpr": 0.0499,
+        "threshold": 0.7683,
+        "realised_test_fpr": 0.001071,
+        "f1_at_operating_point": 0.0942,
+        "precision_at_operating_point": 0.852,
+        "recall_at_operating_point": 0.0499,
+        "prevalence_adjusted_precision": {
+          "pi_1.0pct": 0.3199,
+          "pi_0.1pct": 0.0445
+        },
+        "expected_fp": 122,
+        "warning": null
+      }
+    },
+    "bootstrap_ci": {
+      "roc_auc": {
+        "point": 0.9021,
+        "ci_lower": 0.8993,
+        "ci_upper": 0.9049,
+        "std": 0.0014
+      },
+      "pr_auc": {
+        "point": 0.6352,
+        "ci_lower": 0.6264,
+        "ci_upper": 0.6433,
+        "std": 0.0043
+      },
+      "f1": {
+        "point": 0.6075,
+        "ci_lower": 0.6008,
+        "ci_upper": 0.6139,
+        "std": 0.0034
+      }
+    },
+    "fine_tune_metadata": {
+      "best_val_pauc": 0.6072,
+      "lambda_pauc": 0.5,
+      "k_fraction": 0.01,
+      "margin": 0.2,
+      "loss_type": "focal",
+      "threshold_criterion": "f0.5",
+      "temperature": 1.3041,
+      "epochs_trained": 12
+    }
+  },
+  "interpretation": "Stacker achieved 4.99% TPR vs SAGE 1.41% TPR (\u0394: +3.58%, 95% CI: [+3.30%, +3.87%]). Surpassed pre-committed threshold (>= +3.0 pp, CI > 0)."
+}

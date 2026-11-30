@@ -1,0 +1,85 @@
+{
+  "checkpoint_file": "gnn_attn_group_seed_2024.pt",
+  "experiment_fingerprint": "bcd380b5b8122d19",
+  "architecture": "attn",
+  "model_config": {
+    "variant": "attn",
+    "hidden_dim": 64,
+    "out_dim": 32,
+    "num_layers": 2,
+    "num_heads": 4,
+    "dropout": 0.2,
+    "prune_threshold": 0.1,
+    "use_edges": true,
+    "use_gated_agg": true,
+    "use_char_cnn": true,
+    "char_cnn_dim": 16,
+    "use_completeness_gate": true,
+    "num_envs": 2,
+    "target_node_type": "fqdn"
+  },
+  "seed": 2024,
+  "split_type": "group",
+  "split_metadata": {
+    "joint_grouping": true,
+    "giant_component_fraction": 0.6895831832775672,
+    "group_mode": "asn_fallback",
+    "asn_leakage_report": {
+      "ns_leakage_share": 0.6444,
+      "reg_leakage_share": 0.6118,
+      "cert_leakage_share": 0.3126,
+      "any_infra_leakage_share": 0.8372,
+      "test_domains_count": 137449
+    }
+  },
+  "threshold": 0.5299999999999999,
+  "best_val_auc": 0.8717,
+  "epochs_trained": 77,
+  "val_count": 137449,
+  "cert_count": 0,
+  "test_count": 137449,
+  "cert_indices": [],
+  "created_at": 1795730432.0363798,
+  "target_fprs": [
+    0.01,
+    0.001
+  ],
+  "operating_points": {
+    "tpr_at_1.0pct_fpr": {
+      "tpr": 0.3566,
+      "threshold": 0.5377,
+      "realised_test_fpr": 0.015846,
+      "f1_at_operating_point": 0.4935,
+      "precision_at_operating_point": 0.8008,
+      "recall_at_operating_point": 0.3566,
+      "prevalence_adjusted_precision": {
+        "pi_1.0pct": 0.1852,
+        "pi_0.1pct": 0.022
+      },
+      "expected_fp": 1166,
+      "warning": null
+    },
+    "tpr_at_0.1pct_fpr": {
+      "tpr": 0.0178,
+      "threshold": 0.5576,
+      "realised_test_fpr": 0.001475,
+      "f1_at_operating_point": 0.0346,
+      "precision_at_operating_point": 0.6827,
+      "recall_at_operating_point": 0.0178,
+      "prevalence_adjusted_precision": {
+        "pi_1.0pct": 0.1085,
+        "pi_0.1pct": 0.0119
+      },
+      "expected_fp": 117,
+      "warning": null
+    }
+  },
+  "metrics": {
+    "roc_auc": 0.8844,
+    "pr_auc": 0.654,
+    "f1": 0.6497,
+    "accuracy": null,
+    "precision": 0.6605,
+    "recall": 0.6391
+  }
+}

@@ -1,0 +1,372 @@
+{
+  "experiment": "ablation",
+  "name": "no_nameservers",
+  "seed": 42,
+  "metrics": {
+    "roc_auc": 0.9766,
+    "pr_auc": 0.887,
+    "f1": 0.776,
+    "precision": 0.8932,
+    "recall": 0.6861,
+    "specificity": 0.9899,
+    "threshold": 0.81,
+    "test_counts": {
+      "total": 137450,
+      "positives": 15122,
+      "negatives": 122328,
+      "sample_prevalence": 0.11
+    },
+    "confusion_matrix": {
+      "tp": 10375,
+      "tn": 121087,
+      "fp": 1241,
+      "fn": 4747
+    },
+    "operating_points": {
+      "tpr_at_1.0pct_fpr": {
+        "tpr": 0.6648,
+        "threshold": 0.8315,
+        "realised_test_fpr": 0.008387,
+        "f1_at_operating_point": 0.7674,
+        "precision_at_operating_point": 0.9074,
+        "recall_at_operating_point": 0.6648,
+        "prevalence_adjusted_precision": {
+          "pi_1.0pct": 0.4446,
+          "pi_0.1pct": 0.0735
+        },
+        "expected_fp": 1223,
+        "warning": null
+      },
+      "tpr_at_0.1pct_fpr": {
+        "tpr": 0.4126,
+        "threshold": 0.972,
+        "realised_test_fpr": 0.000842,
+        "f1_at_operating_point": 0.5814,
+        "precision_at_operating_point": 0.9838,
+        "recall_at_operating_point": 0.4126,
+        "prevalence_adjusted_precision": {
+          "pi_1.0pct": 0.8319,
+          "pi_0.1pct": 0.3291
+        },
+        "expected_fp": 122,
+        "warning": null
+      }
+    },
+    "bootstrap_ci": {
+      "roc_auc": {
+        "point": 0.9766,
+        "ci_lower": 0.9756,
+        "ci_upper": 0.9776,
+        "std": 0.0005
+      },
+      "pr_auc": {
+        "point": 0.887,
+        "ci_lower": 0.8831,
+        "ci_upper": 0.8908,
+        "std": 0.002
+      },
+      "f1": {
+        "point": 0.776,
+        "ci_lower": 0.7707,
+        "ci_upper": 0.7815,
+        "std": 0.0028
+      }
+    },
+    "breakdowns": {
+      "by_resolution": {
+        "resolved": {
+          "count": 95251,
+          "roc_auc": 0.9729,
+          "f1": 0.7821
+        },
+        "no_ip": {
+          "count": 42199,
+          "roc_auc": 0.9805,
+          "f1": 0.7658
+        }
+      },
+      "by_source": {
+        "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+          "count": 66909,
+          "accuracy": 0.9889
+        },
+        "Github": {
+          "count": 1996,
+          "accuracy": 0.7149
+        },
+        "MISP": {
+          "count": 462,
+          "accuracy": 0.7013
+        },
+        "Spam404": {
+          "count": 160,
+          "accuracy": 0.7625
+        },
+        "Steven Black": {
+          "count": 4124,
+          "accuracy": 0.7335
+        },
+        "The Firebog": {
+          "count": 2489,
+          "accuracy": 0.642
+        },
+        "ThreatFox": {
+          "count": 5487,
+          "accuracy": 0.6641
+        },
+        "URLhaus": {
+          "count": 404,
+          "accuracy": 0.5817
+        },
+        "data/alexa.csv": {
+          "count": 7493,
+          "accuracy": 0.9859
+        },
+        "data/cisco_umbrella_year_filtered_domains.csv": {
+          "count": 47926,
+          "accuracy": 0.9918
+        }
+      },
+      "by_malware_family": {
+        "Amadey": {
+          "count": 14,
+          "detection_rate_recall": 0.6429
+        },
+        "Astaroth": {
+          "count": 212,
+          "detection_rate_recall": 0.7358
+        },
+        "AsyncRAT": {
+          "count": 16,
+          "detection_rate_recall": 0.4375
+        },
+        "Aurora Stealer": {
+          "count": 5,
+          "detection_rate_recall": 0.6
+        },
+        "Ave Maria": {
+          "count": 6,
+          "detection_rate_recall": 0.5
+        },
+        "BazarBackdoor": {
+          "count": 28,
+          "detection_rate_recall": 0.8929
+        },
+        "Chrysaor": {
+          "count": 110,
+          "detection_rate_recall": 0.9455
+        },
+        "Cobalt Strike": {
+          "count": 565,
+          "detection_rate_recall": 0.708
+        },
+        "CryptBot": {
+          "count": 203,
+          "detection_rate_recall": 0.9704
+        },
+        "Emotet": {
+          "count": 5,
+          "detection_rate_recall": 0.6
+        },
+        "FAKEUPDATES": {
+          "count": 9,
+          "detection_rate_recall": 1.0
+        },
+        "Ficker Stealer": {
+          "count": 7,
+          "detection_rate_recall": 0.0
+        },
+        "Formbook": {
+          "count": 22,
+          "detection_rate_recall": 0.7727
+        },
+        "Gozi": {
+          "count": 15,
+          "detection_rate_recall": 0.5333
+        },
+        "Grandoreiro": {
+          "count": 16,
+          "detection_rate_recall": 0.125
+        },
+        "Hancitor": {
+          "count": 5,
+          "detection_rate_recall": 0.6
+        },
+        "Havoc": {
+          "count": 11,
+          "detection_rate_recall": 0.3636
+        },
+        "Hydra": {
+          "count": 53,
+          "detection_rate_recall": 0.9434
+        },
+        "IRATA": {
+          "count": 21,
+          "detection_rate_recall": 0.1429
+        },
+        "ISFB": {
+          "count": 64,
+          "detection_rate_recall": 0.4531
+        },
+        "IcedID": {
+          "count": 302,
+          "detection_rate_recall": 0.5828
+        },
+        "IcedID Downloader": {
+          "count": 50,
+          "detection_rate_recall": 0.7
+        },
+        "Joker": {
+          "count": 6,
+          "detection_rate_recall": 1.0
+        },
+        "Loki Password Stealer (PWS)": {
+          "count": 6,
+          "detection_rate_recall": 0.1667
+        },
+        "Lu0Bot": {
+          "count": 15,
+          "detection_rate_recall": 0.8667
+        },
+        "Lumma Stealer": {
+          "count": 10,
+          "detection_rate_recall": 1.0
+        },
+        "Mirai": {
+          "count": 15,
+          "detection_rate_recall": 0.4667
+        },
+        "Nanocore RAT": {
+          "count": 57,
+          "detection_rate_recall": 0.7368
+        },
+        "NetSupportManager RAT": {
+          "count": 10,
+          "detection_rate_recall": 0.6
+        },
+        "NjRAT": {
+          "count": 9,
+          "detection_rate_recall": 0.4444
+        },
+        "OLDBAIT": {
+          "count": 5,
+          "detection_rate_recall": 0.4
+        },
+        "Prometei": {
+          "count": 206,
+          "detection_rate_recall": 1.0
+        },
+        "QakBot": {
+          "count": 2711,
+          "detection_rate_recall": 0.6108
+        },
+        "Quasar RAT": {
+          "count": 7,
+          "detection_rate_recall": 0.5714
+        },
+        "Raccoon": {
+          "count": 12,
+          "detection_rate_recall": 0.5
+        },
+        "Raspberry Robin": {
+          "count": 26,
+          "detection_rate_recall": 0.3462
+        },
+        "RedLine Stealer": {
+          "count": 25,
+          "detection_rate_recall": 0.48
+        },
+        "Remcos": {
+          "count": 37,
+          "detection_rate_recall": 0.6216
+        },
+        "Rhadamanthys": {
+          "count": 5,
+          "detection_rate_recall": 0.8
+        },
+        "Roaming Mantis": {
+          "count": 5,
+          "detection_rate_recall": 0.2
+        },
+        "SMSspy": {
+          "count": 24,
+          "detection_rate_recall": 0.25
+        },
+        "ServHelper": {
+          "count": 8,
+          "detection_rate_recall": 0.625
+        },
+        "SharkBot": {
+          "count": 10,
+          "detection_rate_recall": 0.9
+        },
+        "SideWinder": {
+          "count": 14,
+          "detection_rate_recall": 0.1429
+        },
+        "SilverFish": {
+          "count": 6,
+          "detection_rate_recall": 0.8333
+        },
+        "SmokeLoader": {
+          "count": 30,
+          "detection_rate_recall": 0.6
+        },
+        "SystemBC": {
+          "count": 5,
+          "detection_rate_recall": 0.2
+        },
+        "TrickBot": {
+          "count": 5,
+          "detection_rate_recall": 1.0
+        },
+        "Vidar": {
+          "count": 224,
+          "detection_rate_recall": 0.7991
+        },
+        "Zloader": {
+          "count": 32,
+          "detection_rate_recall": 0.5625
+        },
+        "magecart": {
+          "count": 21,
+          "detection_rate_recall": 0.5238
+        },
+        "unknown": {
+          "count": 9737,
+          "detection_rate_recall": 0.6983
+        }
+      }
+    },
+    "training_metadata": {
+      "chosen_lr": 0.005,
+      "lr_grid": null,
+      "loss_type": "focal",
+      "focal_gamma": 2.0,
+      "focal_alpha": 0.75,
+      "use_class_weights": false,
+      "threshold_criterion": "f0.5",
+      "calibrated_threshold": 0.81,
+      "temperature": 0.3457,
+      "epochs_trained": 200,
+      "best_val_auc": 0.9775,
+      "checkpoint_path": null
+    }
+  },
+  "provenance": {
+    "device": "cuda",
+    "device_type": "cuda",
+    "torch_version": "2.5.1+cu121",
+    "cuda_available": true,
+    "cuda_version": "12.1",
+    "git_commit": "6c55113be403beeaa99848da294bb6f7007593cf",
+    "hostname": "odpd-lcws-a100-2024-01",
+    "platform": "Linux-5.14.0-427.13.1.el9_4.x86_64-x86_64-with-glibc2.34",
+    "precision": "FP32",
+    "tf32_matmul_enabled": false,
+    "tf32_cudnn_enabled": false,
+    "device_name": "NVIDIA A100 80GB PCIe",
+    "vram_free_gb": 78.185,
+    "vram_total_gb": 79.254
+  }
+}

@@ -1,0 +1,195 @@
+{
+  "status": "OK",
+  "auc_threshold": 0.7,
+  "umbrella_count": 319542,
+  "cesnet_count": 446561,
+  "flagged_drift_features": [
+    "mx_count",
+    "ttl_a_log",
+    "ttl_ns_log",
+    "body_len",
+    "body_entropy"
+  ],
+  "feature_drift": {
+    "no_ip": {
+      "source_auc": 0.6691,
+      "ks_stat": 0.3383,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "a_count_log": {
+      "source_auc": 0.6281,
+      "ks_stat": 0.3387,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "aaaa_count_log": {
+      "source_auc": 0.5425,
+      "ks_stat": 0.0879,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "ip_diversity_ratio": {
+      "source_auc": 0.6614,
+      "ks_stat": 0.2857,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "ns_count_log": {
+      "source_auc": 0.5732,
+      "ks_stat": 0.3163,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "mx_count": {
+      "source_auc": 0.7024,
+      "ks_stat": 0.414,
+      "ks_pvalue": 0.0,
+      "flagged": true
+    },
+    "has_spf": {
+      "source_auc": 0.6789,
+      "ks_stat": 0.3578,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "has_dmarc": {
+      "source_auc": 0.5009,
+      "ks_stat": 0.0018,
+      "ks_pvalue": 0.598685,
+      "flagged": false
+    },
+    "has_dkim": {
+      "source_auc": 0.5007,
+      "ks_stat": 0.0015,
+      "ks_pvalue": 0.799649,
+      "flagged": false
+    },
+    "dnssec": {
+      "source_auc": 0.5024,
+      "ks_stat": 0.0048,
+      "ks_pvalue": 0.000436,
+      "flagged": false
+    },
+    "ttl_a_log": {
+      "source_auc": 0.7496,
+      "ks_stat": 0.4353,
+      "ks_pvalue": 0.0,
+      "flagged": true
+    },
+    "ttl_ns_log": {
+      "source_auc": 0.7162,
+      "ks_stat": 0.4545,
+      "ks_pvalue": 0.0,
+      "flagged": true
+    },
+    "ttl_ratio": {
+      "source_auc": 0.5943,
+      "ks_stat": 0.3454,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "no_rdap": {
+      "source_auc": 0.582,
+      "ks_stat": 0.164,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "domain_age_days_log": {
+      "source_auc": 0.5131,
+      "ks_stat": 0.1852,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "is_fresh_lt_30d": {
+      "source_auc": 0.5006,
+      "ks_stat": 0.0012,
+      "ks_pvalue": 0.959544,
+      "flagged": false
+    },
+    "is_established_gt_365d": {
+      "source_auc": 0.5522,
+      "ks_stat": 0.1043,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "no_tls": {
+      "source_auc": 0.5346,
+      "ks_stat": 0.0691,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "tls_cert_count": {
+      "source_auc": 0.569,
+      "ks_stat": 0.2115,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "cert_valid_len_log": {
+      "source_auc": 0.5928,
+      "ks_stat": 0.3127,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "tls_modern_proto": {
+      "source_auc": 0.5347,
+      "ks_stat": 0.0693,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "cipher_aead_flag": {
+      "source_auc": 0.5338,
+      "ks_stat": 0.0676,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "body_len": {
+      "source_auc": 0.7698,
+      "ks_stat": 0.3993,
+      "ks_pvalue": 0.0,
+      "flagged": true
+    },
+    "body_entropy": {
+      "source_auc": 0.758,
+      "ks_stat": 0.3881,
+      "ks_pvalue": 0.0,
+      "flagged": true
+    },
+    "digit_ratio": {
+      "source_auc": 0.6159,
+      "ks_stat": 0.2433,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "vowel_ratio": {
+      "source_auc": 0.6423,
+      "ks_stat": 0.2492,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "longest_consonant_run": {
+      "source_auc": 0.656,
+      "ks_stat": 0.2581,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "hyphen_ratio": {
+      "source_auc": 0.6084,
+      "ks_stat": 0.221,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "bigram_en_logprob": {
+      "source_auc": 0.5871,
+      "ks_stat": 0.1617,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    },
+    "punycode_or_brand_token": {
+      "source_auc": 0.5518,
+      "ks_stat": 0.1035,
+      "ks_pvalue": 0.0,
+      "flagged": false
+    }
+  }
+}

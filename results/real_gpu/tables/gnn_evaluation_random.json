@@ -6,592 +6,347 @@
     "sage": {
       "num_seeds": 5,
       "split_type": "random",
-      "roc_auc_mean": 0.9307,
-      "roc_auc_std": 0.0016,
-      "f1_mean": 0.6952,
-      "f1_std": 0.0028,
-      "pr_auc_mean": 0.7716,
-      "pr_auc_std": 0.006,
-      "tpr_at_0.1pct_fpr_mean": 0.174,
+      "roc_auc_mean": 0.9164,
+      "roc_auc_std": 0.0191,
+      "f1_mean": 0.6239,
+      "f1_std": 0.0385,
+      "pr_auc_mean": 0.6648,
+      "pr_auc_std": 0.0626,
+      "tpr_at_0.1pct_fpr_mean": 0.0681,
       "runs": [
         {
-          "roc_auc": 0.93,
-          "pr_auc": 0.7727,
-          "f1": 0.693,
-          "precision": 0.6032,
-          "recall": 0.814,
-          "specificity": 0.8936,
-          "threshold": 0.21,
+          "roc_auc": 0.938,
+          "pr_auc": 0.7424,
+          "f1": 0.665,
+          "precision": 0.7381,
+          "recall": 0.6051,
+          "specificity": 0.9735,
+          "threshold": 0.7,
           "test_counts": {
-            "total": 75439,
-            "positives": 12503,
-            "negatives": 62936,
-            "sample_prevalence": 0.1657
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
           },
           "confusion_matrix": {
-            "tp": 10178,
-            "tn": 56242,
-            "fp": 6694,
-            "fn": 2325
+            "tp": 9151,
+            "tn": 119081,
+            "fp": 3247,
+            "fn": 5971
           },
           "operating_points": {
             "tpr_at_1.0pct_fpr": {
-              "tpr": 0.3617,
-              "threshold": 0.6883,
-              "realised_test_fpr": 0.010328,
-              "f1_at_operating_point": 0.5117,
-              "precision_at_operating_point": 0.8743,
-              "recall_at_operating_point": 0.3617,
+              "tpr": 0.4637,
+              "threshold": 0.7376,
+              "realised_test_fpr": 0.010022,
+              "f1_at_operating_point": 0.6003,
+              "precision_at_operating_point": 0.8512,
+              "recall_at_operating_point": 0.4637,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.2613,
-                "pi_0.1pct": 0.0339
+                "pi_1.0pct": 0.3185,
+                "pi_0.1pct": 0.0443
               },
-              "expected_fp": 629,
+              "expected_fp": 1223,
               "warning": null
             },
             "tpr_at_0.1pct_fpr": {
-              "tpr": 0.1776,
-              "threshold": 0.8351,
-              "realised_test_fpr": 0.000842,
-              "f1_at_operating_point": 0.3005,
-              "precision_at_operating_point": 0.9767,
-              "recall_at_operating_point": 0.1776,
+              "tpr": 0.1205,
+              "threshold": 0.852,
+              "realised_test_fpr": 0.00094,
+              "f1_at_operating_point": 0.2136,
+              "precision_at_operating_point": 0.9406,
+              "recall_at_operating_point": 0.1205,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.6805,
-                "pi_0.1pct": 0.1743
+                "pi_1.0pct": 0.5642,
+                "pi_0.1pct": 0.1137
               },
-              "expected_fp": 63,
+              "expected_fp": 122,
               "warning": null
             }
           },
           "bootstrap_ci": {
             "roc_auc": {
-              "point": 0.93,
-              "ci_lower": 0.9276,
-              "ci_upper": 0.9325,
-              "std": 0.0012
+              "point": 0.938,
+              "ci_lower": 0.9357,
+              "ci_upper": 0.9401,
+              "std": 0.0011
             },
             "pr_auc": {
-              "point": 0.7727,
-              "ci_lower": 0.766,
-              "ci_upper": 0.7796,
-              "std": 0.0035
+              "point": 0.7424,
+              "ci_lower": 0.7352,
+              "ci_upper": 0.7491,
+              "std": 0.0036
             },
             "f1": {
-              "point": 0.6929,
-              "ci_lower": 0.6864,
-              "ci_upper": 0.6989,
-              "std": 0.0032
+              "point": 0.6651,
+              "ci_lower": 0.6586,
+              "ci_upper": 0.6714,
+              "std": 0.0033
             }
           },
           "breakdowns": {
             "by_resolution": {
               "resolved": {
-                "count": 62655,
-                "roc_auc": 0.9275,
-                "f1": 0.6607
+                "count": 95251,
+                "roc_auc": 0.9312,
+                "f1": 0.6608
               },
               "no_ip": {
-                "count": 12784,
-                "roc_auc": 0.8761,
-                "f1": 0.7391
+                "count": 42199,
+                "roc_auc": 0.9481,
+                "f1": 0.672
               }
             },
             "by_source": {
               "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
-                "count": 48563,
-                "accuracy": 0.8789
+                "count": 66909,
+                "accuracy": 0.965
               },
               "Github": {
-                "count": 1847,
-                "accuracy": 0.7385
+                "count": 1996,
+                "accuracy": 0.6698
               },
               "MISP": {
-                "count": 353,
-                "accuracy": 0.8499
+                "count": 462,
+                "accuracy": 0.6688
               },
               "Spam404": {
-                "count": 139,
-                "accuracy": 0.7122
+                "count": 160,
+                "accuracy": 0.8313
               },
               "Steven Black": {
-                "count": 2569,
-                "accuracy": 0.8112
+                "count": 4124,
+                "accuracy": 0.5187
               },
               "The Firebog": {
-                "count": 2374,
-                "accuracy": 0.8509
+                "count": 2489,
+                "accuracy": 0.636
               },
               "ThreatFox": {
-                "count": 4874,
-                "accuracy": 0.8398
+                "count": 5487,
+                "accuracy": 0.6258
               },
               "URLhaus": {
-                "count": 347,
-                "accuracy": 0.6282
+                "count": 404,
+                "accuracy": 0.5347
               },
               "data/alexa.csv": {
-                "count": 7501,
-                "accuracy": 0.9739
+                "count": 7493,
+                "accuracy": 0.9749
               },
               "data/cisco_umbrella_year_filtered_domains.csv": {
-                "count": 6872,
-                "accuracy": 0.9102
-              }
-            },
-            "by_malware_family": {
-              "Amadey": {
-                "count": 11,
-                "detection_rate_recall": 0.9091
-              },
-              "Astaroth": {
-                "count": 176,
-                "detection_rate_recall": 0.9545
-              },
-              "BazarBackdoor": {
-                "count": 25,
-                "detection_rate_recall": 0.96
-              },
-              "Cerberus": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
-              "Choziosi": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Chrysaor": {
-                "count": 103,
-                "detection_rate_recall": 0.9515
-              },
-              "Cobalt Strike": {
-                "count": 345,
-                "detection_rate_recall": 0.8696
-              },
-              "CryptBot": {
-                "count": 207,
-                "detection_rate_recall": 0.9807
-              },
-              "FAKEUPDATES": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "Formbook": {
-                "count": 16,
-                "detection_rate_recall": 1.0
-              },
-              "Gozi": {
-                "count": 22,
-                "detection_rate_recall": 1.0
-              },
-              "Grandoreiro": {
-                "count": 5,
-                "detection_rate_recall": 0.8
-              },
-              "Hydra": {
-                "count": 54,
-                "detection_rate_recall": 0.9815
-              },
-              "IRATA": {
-                "count": 19,
-                "detection_rate_recall": 0.9474
-              },
-              "ISFB": {
-                "count": 39,
-                "detection_rate_recall": 0.8974
-              },
-              "IcedID": {
-                "count": 282,
-                "detection_rate_recall": 0.9787
-              },
-              "IcedID Downloader": {
-                "count": 58,
-                "detection_rate_recall": 1.0
-              },
-              "Loki Password Stealer (PWS)": {
-                "count": 5,
-                "detection_rate_recall": 0.6
-              },
-              "Lu0Bot": {
-                "count": 10,
-                "detection_rate_recall": 1.0
-              },
-              "Mirai": {
-                "count": 13,
-                "detection_rate_recall": 0.5385
-              },
-              "MirrorBlast": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Nanocore RAT": {
-                "count": 5,
-                "detection_rate_recall": 0.8
-              },
-              "NetSupportManager RAT": {
-                "count": 13,
-                "detection_rate_recall": 0.9231
-              },
-              "Prometei": {
-                "count": 232,
-                "detection_rate_recall": 1.0
-              },
-              "QakBot": {
-                "count": 2702,
-                "detection_rate_recall": 0.7657
-              },
-              "Raccoon": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
-              },
-              "Raspberry Robin": {
-                "count": 21,
-                "detection_rate_recall": 0.8095
-              },
-              "RedLine Stealer": {
-                "count": 23,
-                "detection_rate_recall": 0.7391
-              },
-              "Remcos": {
-                "count": 5,
-                "detection_rate_recall": 0.4
-              },
-              "SMSspy": {
-                "count": 26,
-                "detection_rate_recall": 0.9231
-              },
-              "SilverFish": {
-                "count": 7,
-                "detection_rate_recall": 0.8571
-              },
-              "SmokeLoader": {
-                "count": 32,
-                "detection_rate_recall": 0.9375
-              },
-              "TrickBot": {
-                "count": 11,
-                "detection_rate_recall": 1.0
-              },
-              "Vidar": {
-                "count": 120,
-                "detection_rate_recall": 0.9167
-              },
-              "Zloader": {
-                "count": 13,
-                "detection_rate_recall": 1.0
-              },
-              "magecart": {
-                "count": 22,
-                "detection_rate_recall": 0.9545
-              },
-              "unknown": {
-                "count": 7735,
-                "detection_rate_recall": 0.7984
-              }
-            }
-          },
-          "training_metadata": {
-            "chosen_lr": 0.005,
-            "lr_grid": [
-              0.001,
-              0.003,
-              0.005
-            ],
-            "epochs_trained": 200,
-            "best_val_auc": 0.932,
-            "use_class_weights": false,
-            "checkpoint_path": "/home/rohit/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_42.pt"
-          }
-        },
-        {
-          "roc_auc": 0.9288,
-          "pr_auc": 0.7635,
-          "f1": 0.6917,
-          "precision": 0.5998,
-          "recall": 0.8167,
-          "specificity": 0.8918,
-          "threshold": 0.24,
-          "test_counts": {
-            "total": 75439,
-            "positives": 12503,
-            "negatives": 62936,
-            "sample_prevalence": 0.1657
-          },
-          "confusion_matrix": {
-            "tp": 10211,
-            "tn": 56124,
-            "fp": 6812,
-            "fn": 2292
-          },
-          "operating_points": {
-            "tpr_at_1.0pct_fpr": {
-              "tpr": 0.3465,
-              "threshold": 0.7078,
-              "realised_test_fpr": 0.01036,
-              "f1_at_operating_point": 0.4955,
-              "precision_at_operating_point": 0.8692,
-              "recall_at_operating_point": 0.3465,
-              "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.2525,
-                "pi_0.1pct": 0.0324
-              },
-              "expected_fp": 629,
-              "warning": null
-            },
-            "tpr_at_0.1pct_fpr": {
-              "tpr": 0.1568,
-              "threshold": 0.8279,
-              "realised_test_fpr": 0.000874,
-              "f1_at_operating_point": 0.27,
-              "precision_at_operating_point": 0.9727,
-              "recall_at_operating_point": 0.1568,
-              "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.6444,
-                "pi_0.1pct": 0.1522
-              },
-              "expected_fp": 63,
-              "warning": null
-            }
-          },
-          "bootstrap_ci": {
-            "roc_auc": {
-              "point": 0.9289,
-              "ci_lower": 0.9266,
-              "ci_upper": 0.9312,
-              "std": 0.0012
-            },
-            "pr_auc": {
-              "point": 0.7637,
-              "ci_lower": 0.757,
-              "ci_upper": 0.7708,
-              "std": 0.0035
-            },
-            "f1": {
-              "point": 0.6919,
-              "ci_lower": 0.6862,
-              "ci_upper": 0.6979,
-              "std": 0.003
-            }
-          },
-          "breakdowns": {
-            "by_resolution": {
-              "resolved": {
-                "count": 62573,
-                "roc_auc": 0.9261,
-                "f1": 0.6584
-              },
-              "no_ip": {
-                "count": 12866,
-                "roc_auc": 0.8697,
-                "f1": 0.7383
-              }
-            },
-            "by_source": {
-              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
-                "count": 48608,
-                "accuracy": 0.8758
-              },
-              "Github": {
-                "count": 1814,
-                "accuracy": 0.7271
-              },
-              "MISP": {
-                "count": 373,
-                "accuracy": 0.7855
-              },
-              "Spam404": {
-                "count": 155,
-                "accuracy": 0.6839
-              },
-              "Steven Black": {
-                "count": 2478,
-                "accuracy": 0.8232
-              },
-              "The Firebog": {
-                "count": 2389,
-                "accuracy": 0.8757
-              },
-              "ThreatFox": {
-                "count": 4938,
-                "accuracy": 0.8392
-              },
-              "URLhaus": {
-                "count": 356,
-                "accuracy": 0.6096
-              },
-              "data/alexa.csv": {
-                "count": 7460,
-                "accuracy": 0.9752
-              },
-              "data/cisco_umbrella_year_filtered_domains.csv": {
-                "count": 6868,
-                "accuracy": 0.9142
+                "count": 47926,
+                "accuracy": 0.985
               }
             },
             "by_malware_family": {
               "Amadey": {
                 "count": 14,
-                "detection_rate_recall": 0.8571
+                "detection_rate_recall": 0.6429
               },
               "Astaroth": {
-                "count": 170,
-                "detection_rate_recall": 0.9294
+                "count": 212,
+                "detection_rate_recall": 0.7123
+              },
+              "AsyncRAT": {
+                "count": 16,
+                "detection_rate_recall": 0.25
               },
               "Aurora Stealer": {
                 "count": 5,
                 "detection_rate_recall": 1.0
               },
-              "BazarBackdoor": {
-                "count": 19,
-                "detection_rate_recall": 1.0
+              "Ave Maria": {
+                "count": 6,
+                "detection_rate_recall": 0.3333
               },
-              "Choziosi": {
-                "count": 5,
-                "detection_rate_recall": 1.0
+              "BazarBackdoor": {
+                "count": 28,
+                "detection_rate_recall": 0.8929
               },
               "Chrysaor": {
-                "count": 105,
-                "detection_rate_recall": 0.9333
+                "count": 110,
+                "detection_rate_recall": 0.8909
               },
               "Cobalt Strike": {
-                "count": 382,
-                "detection_rate_recall": 0.8639
+                "count": 565,
+                "detection_rate_recall": 0.6584
               },
               "CryptBot": {
-                "count": 223,
-                "detection_rate_recall": 0.9865
+                "count": 203,
+                "detection_rate_recall": 0.5813
+              },
+              "Emotet": {
+                "count": 5,
+                "detection_rate_recall": 0.4
               },
               "FAKEUPDATES": {
-                "count": 12,
+                "count": 9,
                 "detection_rate_recall": 1.0
               },
               "Ficker Stealer": {
+                "count": 7,
+                "detection_rate_recall": 0.0
+              },
+              "Formbook": {
+                "count": 22,
+                "detection_rate_recall": 0.9091
+              },
+              "Gozi": {
+                "count": 15,
+                "detection_rate_recall": 0.7333
+              },
+              "Grandoreiro": {
+                "count": 16,
+                "detection_rate_recall": 0.0625
+              },
+              "Hancitor": {
                 "count": 5,
                 "detection_rate_recall": 1.0
               },
-              "Formbook": {
-                "count": 16,
-                "detection_rate_recall": 0.875
-              },
-              "Gozi": {
-                "count": 18,
-                "detection_rate_recall": 1.0
-              },
-              "Hook": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+              "Havoc": {
+                "count": 11,
+                "detection_rate_recall": 0.4545
               },
               "Hydra": {
-                "count": 65,
-                "detection_rate_recall": 0.9846
-              },
-              "IRATA": {
-                "count": 19,
+                "count": 53,
                 "detection_rate_recall": 1.0
               },
+              "IRATA": {
+                "count": 21,
+                "detection_rate_recall": 0.2381
+              },
               "ISFB": {
-                "count": 51,
-                "detection_rate_recall": 0.9804
+                "count": 64,
+                "detection_rate_recall": 0.6406
               },
               "IcedID": {
-                "count": 276,
-                "detection_rate_recall": 0.9855
+                "count": 302,
+                "detection_rate_recall": 0.8046
               },
               "IcedID Downloader": {
                 "count": 50,
-                "detection_rate_recall": 0.98
+                "detection_rate_recall": 0.74
               },
               "Joker": {
-                "count": 11,
-                "detection_rate_recall": 0.9091
+                "count": 6,
+                "detection_rate_recall": 1.0
               },
               "Loki Password Stealer (PWS)": {
                 "count": 6,
-                "detection_rate_recall": 0.6667
+                "detection_rate_recall": 0.1667
               },
               "Lu0Bot": {
-                "count": 8,
-                "detection_rate_recall": 1.0
+                "count": 15,
+                "detection_rate_recall": 0.6
               },
               "Lumma Stealer": {
-                "count": 14,
-                "detection_rate_recall": 1.0
-              },
-              "Meduza Stealer": {
-                "count": 6,
-                "detection_rate_recall": 0.6667
-              },
-              "Mirai": {
-                "count": 13,
-                "detection_rate_recall": 0.6923
-              },
-              "Prometei": {
-                "count": 226,
-                "detection_rate_recall": 1.0
-              },
-              "QakBot": {
-                "count": 2643,
-                "detection_rate_recall": 0.7605
-              },
-              "Raccoon": {
-                "count": 15,
-                "detection_rate_recall": 0.8667
-              },
-              "Raspberry Robin": {
-                "count": 24,
-                "detection_rate_recall": 0.9167
-              },
-              "RedLine Stealer": {
-                "count": 30,
-                "detection_rate_recall": 0.6667
-              },
-              "Remcos": {
-                "count": 7,
-                "detection_rate_recall": 0.8571
-              },
-              "SMSspy": {
-                "count": 40,
-                "detection_rate_recall": 1.0
-              },
-              "ServHelper": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "SharkBot": {
                 "count": 10,
                 "detection_rate_recall": 1.0
               },
-              "SilverFish": {
+              "Mirai": {
+                "count": 15,
+                "detection_rate_recall": 0.6
+              },
+              "Nanocore RAT": {
+                "count": 57,
+                "detection_rate_recall": 0.1053
+              },
+              "NetSupportManager RAT": {
+                "count": 10,
+                "detection_rate_recall": 0.7
+              },
+              "NjRAT": {
+                "count": 9,
+                "detection_rate_recall": 0.1111
+              },
+              "OLDBAIT": {
+                "count": 5,
+                "detection_rate_recall": 0.4
+              },
+              "Prometei": {
+                "count": 206,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2711,
+                "detection_rate_recall": 0.578
+              },
+              "Quasar RAT": {
+                "count": 7,
+                "detection_rate_recall": 0.2857
+              },
+              "Raccoon": {
+                "count": 12,
+                "detection_rate_recall": 0.4167
+              },
+              "Raspberry Robin": {
+                "count": 26,
+                "detection_rate_recall": 0.1538
+              },
+              "RedLine Stealer": {
+                "count": 25,
+                "detection_rate_recall": 0.64
+              },
+              "Remcos": {
+                "count": 37,
+                "detection_rate_recall": 0.1351
+              },
+              "Rhadamanthys": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
+              "Roaming Mantis": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
+              "SMSspy": {
+                "count": 24,
+                "detection_rate_recall": 0.4167
+              },
+              "ServHelper": {
                 "count": 8,
-                "detection_rate_recall": 0.75
+                "detection_rate_recall": 0.5
+              },
+              "SharkBot": {
+                "count": 10,
+                "detection_rate_recall": 0.5
+              },
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.0714
+              },
+              "SilverFish": {
+                "count": 6,
+                "detection_rate_recall": 1.0
               },
               "SmokeLoader": {
-                "count": 34,
-                "detection_rate_recall": 0.9118
+                "count": 30,
+                "detection_rate_recall": 0.5
+              },
+              "SystemBC": {
+                "count": 5,
+                "detection_rate_recall": 0.0
               },
               "TrickBot": {
-                "count": 8,
+                "count": 5,
                 "detection_rate_recall": 1.0
               },
               "Vidar": {
-                "count": 126,
-                "detection_rate_recall": 0.8651
-              },
-              "XOR DDoS": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+                "count": 224,
+                "detection_rate_recall": 0.5848
               },
               "Zloader": {
-                "count": 18,
-                "detection_rate_recall": 1.0
+                "count": 32,
+                "detection_rate_recall": 0.625
               },
               "magecart": {
-                "count": 23,
-                "detection_rate_recall": 0.9565
+                "count": 21,
+                "detection_rate_recall": 0.5238
               },
               "unknown": {
-                "count": 7671,
-                "detection_rate_recall": 0.8028
+                "count": 9737,
+                "detection_rate_recall": 0.5957
               }
             }
           },
@@ -602,185 +357,207 @@
               0.003,
               0.005
             ],
-            "epochs_trained": 200,
-            "best_val_auc": 0.9302,
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
             "use_class_weights": false,
-            "checkpoint_path": "/home/rohit/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_1337.pt"
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.7,
+            "temperature": 1.707,
+            "epochs_trained": 99,
+            "best_val_auc": 0.9371,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_42.pt"
           }
         },
         {
-          "roc_auc": 0.933,
-          "pr_auc": 0.7752,
-          "f1": 0.6981,
-          "precision": 0.6007,
-          "recall": 0.8332,
-          "specificity": 0.89,
-          "threshold": 0.22,
+          "roc_auc": 0.927,
+          "pr_auc": 0.7049,
+          "f1": 0.6528,
+          "precision": 0.6813,
+          "recall": 0.6266,
+          "specificity": 0.9638,
+          "threshold": 0.775,
           "test_counts": {
-            "total": 75439,
-            "positives": 12503,
-            "negatives": 62936,
-            "sample_prevalence": 0.1657
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
           },
           "confusion_matrix": {
-            "tp": 10418,
-            "tn": 56011,
-            "fp": 6925,
-            "fn": 2085
+            "tp": 9475,
+            "tn": 117896,
+            "fp": 4432,
+            "fn": 5647
           },
           "operating_points": {
             "tpr_at_1.0pct_fpr": {
-              "tpr": 0.364,
-              "threshold": 0.6967,
-              "realised_test_fpr": 0.010471,
-              "f1_at_operating_point": 0.5139,
-              "precision_at_operating_point": 0.8735,
-              "recall_at_operating_point": 0.364,
+              "tpr": 0.4341,
+              "threshold": 0.8467,
+              "realised_test_fpr": 0.011232,
+              "f1_at_operating_point": 0.5694,
+              "precision_at_operating_point": 0.8269,
+              "recall_at_operating_point": 0.4341,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.2599,
-                "pi_0.1pct": 0.0336
+                "pi_1.0pct": 0.2808,
+                "pi_0.1pct": 0.0372
               },
-              "expected_fp": 629,
+              "expected_fp": 1223,
               "warning": null
             },
             "tpr_at_0.1pct_fpr": {
-              "tpr": 0.1734,
-              "threshold": 0.8372,
-              "realised_test_fpr": 0.001096,
-              "f1_at_operating_point": 0.2942,
-              "precision_at_operating_point": 0.9692,
-              "recall_at_operating_point": 0.1734,
+              "tpr": 0.1043,
+              "threshold": 0.9428,
+              "realised_test_fpr": 0.001079,
+              "f1_at_operating_point": 0.1874,
+              "precision_at_operating_point": 0.9228,
+              "recall_at_operating_point": 0.1043,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.615,
-                "pi_0.1pct": 0.1367
+                "pi_1.0pct": 0.494,
+                "pi_0.1pct": 0.0882
               },
-              "expected_fp": 63,
+              "expected_fp": 122,
               "warning": null
             }
           },
           "bootstrap_ci": {
             "roc_auc": {
-              "point": 0.9331,
-              "ci_lower": 0.9307,
-              "ci_upper": 0.9354,
-              "std": 0.0012
+              "point": 0.927,
+              "ci_lower": 0.9248,
+              "ci_upper": 0.9293,
+              "std": 0.0011
             },
             "pr_auc": {
-              "point": 0.7751,
-              "ci_lower": 0.7681,
-              "ci_upper": 0.7821,
-              "std": 0.0035
+              "point": 0.7048,
+              "ci_lower": 0.6974,
+              "ci_upper": 0.712,
+              "std": 0.0037
             },
             "f1": {
-              "point": 0.698,
-              "ci_lower": 0.6921,
-              "ci_upper": 0.7041,
+              "point": 0.6527,
+              "ci_lower": 0.647,
+              "ci_upper": 0.6587,
               "std": 0.0031
             }
           },
           "breakdowns": {
             "by_resolution": {
               "resolved": {
-                "count": 62557,
-                "roc_auc": 0.9317,
-                "f1": 0.6672
+                "count": 95299,
+                "roc_auc": 0.922,
+                "f1": 0.6467
               },
               "no_ip": {
-                "count": 12882,
-                "roc_auc": 0.875,
-                "f1": 0.7419
+                "count": 42151,
+                "roc_auc": 0.9371,
+                "f1": 0.6634
               }
             },
             "by_source": {
               "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
-                "count": 48629,
-                "accuracy": 0.8737
+                "count": 67035,
+                "accuracy": 0.956
               },
               "Github": {
-                "count": 1805,
-                "accuracy": 0.7596
+                "count": 1985,
+                "accuracy": 0.7033
               },
               "MISP": {
-                "count": 369,
-                "accuracy": 0.878
+                "count": 444,
+                "accuracy": 0.6577
               },
               "Spam404": {
-                "count": 145,
-                "accuracy": 0.7172
+                "count": 154,
+                "accuracy": 0.7143
               },
               "Steven Black": {
-                "count": 2534,
-                "accuracy": 0.8354
+                "count": 4164,
+                "accuracy": 0.5322
               },
               "The Firebog": {
-                "count": 2366,
-                "accuracy": 0.8736
+                "count": 2481,
+                "accuracy": 0.6985
               },
               "ThreatFox": {
-                "count": 4935,
-                "accuracy": 0.8505
+                "count": 5512,
+                "accuracy": 0.637
               },
               "URLhaus": {
-                "count": 349,
-                "accuracy": 0.6819
+                "count": 382,
+                "accuracy": 0.5681
               },
               "data/alexa.csv": {
-                "count": 7432,
-                "accuracy": 0.9787
+                "count": 7314,
+                "accuracy": 0.958
               },
               "data/cisco_umbrella_year_filtered_domains.csv": {
-                "count": 6875,
-                "accuracy": 0.9091
+                "count": 47979,
+                "accuracy": 0.9755
               }
             },
             "by_malware_family": {
               "Amadey": {
-                "count": 12,
-                "detection_rate_recall": 0.8333
+                "count": 18,
+                "detection_rate_recall": 0.7222
               },
               "Astaroth": {
-                "count": 181,
-                "detection_rate_recall": 0.9613
+                "count": 202,
+                "detection_rate_recall": 0.7574
+              },
+              "AsyncRAT": {
+                "count": 15,
+                "detection_rate_recall": 0.2667
               },
               "Aurora Stealer": {
+                "count": 6,
+                "detection_rate_recall": 0.6667
+              },
+              "Ave Maria": {
                 "count": 8,
-                "detection_rate_recall": 0.875
+                "detection_rate_recall": 0.25
+              },
+              "BRATA": {
+                "count": 7,
+                "detection_rate_recall": 0.2857
               },
               "BazarBackdoor": {
-                "count": 17,
-                "detection_rate_recall": 1.0
+                "count": 27,
+                "detection_rate_recall": 0.8889
               },
-              "Cerberus": {
-                "count": 7,
+              "Choziosi": {
+                "count": 8,
                 "detection_rate_recall": 1.0
               },
               "Chrysaor": {
-                "count": 85,
-                "detection_rate_recall": 0.9647
+                "count": 118,
+                "detection_rate_recall": 0.9237
               },
               "Cobalt Strike": {
-                "count": 384,
-                "detection_rate_recall": 0.8724
+                "count": 527,
+                "detection_rate_recall": 0.6338
               },
               "CryptBot": {
-                "count": 191,
-                "detection_rate_recall": 0.9843
-              },
-              "DarkGate": {
-                "count": 6,
-                "detection_rate_recall": 1.0
+                "count": 200,
+                "detection_rate_recall": 0.79
               },
               "FAKEUPDATES": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+                "count": 10,
+                "detection_rate_recall": 0.8
+              },
+              "FastCash": {
+                "count": 5,
+                "detection_rate_recall": 1.0
               },
               "Formbook": {
-                "count": 18,
-                "detection_rate_recall": 0.8333
+                "count": 10,
+                "detection_rate_recall": 0.6
               },
               "Gozi": {
-                "count": 19,
-                "detection_rate_recall": 1.0
+                "count": 13,
+                "detection_rate_recall": 0.8462
+              },
+              "Grandoreiro": {
+                "count": 10,
+                "detection_rate_recall": 0.1
               },
               "Hancitor": {
                 "count": 6,
@@ -790,434 +567,137 @@
                 "count": 6,
                 "detection_rate_recall": 0.6667
               },
+              "Hook": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
               "Hydra": {
                 "count": 60,
                 "detection_rate_recall": 0.9833
               },
               "IRATA": {
-                "count": 30,
-                "detection_rate_recall": 1.0
+                "count": 20,
+                "detection_rate_recall": 0.6
               },
               "ISFB": {
-                "count": 45,
-                "detection_rate_recall": 0.9556
+                "count": 55,
+                "detection_rate_recall": 0.6
               },
               "IcedID": {
-                "count": 311,
-                "detection_rate_recall": 0.9807
+                "count": 323,
+                "detection_rate_recall": 0.6037
               },
               "IcedID Downloader": {
-                "count": 36,
-                "detection_rate_recall": 1.0
-              },
-              "JSSLoader": {
-                "count": 5,
-                "detection_rate_recall": 1.0
+                "count": 50,
+                "detection_rate_recall": 0.68
               },
               "Joker": {
-                "count": 9,
-                "detection_rate_recall": 0.7778
-              },
-              "Loki Password Stealer (PWS)": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
-              },
-              "Lu0Bot": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Lumma Stealer": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
-              "Mirai": {
-                "count": 5,
-                "detection_rate_recall": 0.4
-              },
-              "NetSupportManager RAT": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "OLDBAIT": {
                 "count": 7,
-                "detection_rate_recall": 1.0
-              },
-              "Prometei": {
-                "count": 206,
-                "detection_rate_recall": 1.0
-              },
-              "QakBot": {
-                "count": 2698,
-                "detection_rate_recall": 0.7806
-              },
-              "Raccoon": {
-                "count": 18,
-                "detection_rate_recall": 0.7778
-              },
-              "Raspberry Robin": {
-                "count": 34,
-                "detection_rate_recall": 0.8235
-              },
-              "RedLine Stealer": {
-                "count": 26,
-                "detection_rate_recall": 0.8462
-              },
-              "Remcos": {
-                "count": 6,
-                "detection_rate_recall": 0.5
-              },
-              "SMSspy": {
-                "count": 26,
-                "detection_rate_recall": 1.0
-              },
-              "ServHelper": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "SharkBot": {
-                "count": 9,
-                "detection_rate_recall": 1.0
-              },
-              "SilverFish": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "SmokeLoader": {
-                "count": 37,
-                "detection_rate_recall": 0.9459
-              },
-              "SystemBC": {
-                "count": 5,
-                "detection_rate_recall": 0.8
-              },
-              "TrickBot": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Vidar": {
-                "count": 128,
-                "detection_rate_recall": 0.9062
-              },
-              "Zloader": {
-                "count": 20,
-                "detection_rate_recall": 1.0
-              },
-              "magecart": {
-                "count": 27,
-                "detection_rate_recall": 0.963
-              },
-              "unknown": {
-                "count": 7666,
-                "detection_rate_recall": 0.8226
-              }
-            }
-          },
-          "training_metadata": {
-            "chosen_lr": 0.005,
-            "lr_grid": [
-              0.001,
-              0.003,
-              0.005
-            ],
-            "epochs_trained": 200,
-            "best_val_auc": 0.928,
-            "use_class_weights": false,
-            "checkpoint_path": "/home/rohit/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_2024.pt"
-          }
-        },
-        {
-          "roc_auc": 0.9295,
-          "pr_auc": 0.7662,
-          "f1": 0.6989,
-          "precision": 0.6143,
-          "recall": 0.8106,
-          "specificity": 0.8989,
-          "threshold": 0.26,
-          "test_counts": {
-            "total": 75439,
-            "positives": 12503,
-            "negatives": 62936,
-            "sample_prevalence": 0.1657
-          },
-          "confusion_matrix": {
-            "tp": 10135,
-            "tn": 56573,
-            "fp": 6363,
-            "fn": 2368
-          },
-          "operating_points": {
-            "tpr_at_1.0pct_fpr": {
-              "tpr": 0.3429,
-              "threshold": 0.7057,
-              "realised_test_fpr": 0.010535,
-              "f1_at_operating_point": 0.4913,
-              "precision_at_operating_point": 0.8661,
-              "recall_at_operating_point": 0.3429,
-              "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.2474,
-                "pi_0.1pct": 0.0316
-              },
-              "expected_fp": 629,
-              "warning": null
-            },
-            "tpr_at_0.1pct_fpr": {
-              "tpr": 0.1764,
-              "threshold": 0.822,
-              "realised_test_fpr": 0.001065,
-              "f1_at_operating_point": 0.2986,
-              "precision_at_operating_point": 0.9705,
-              "recall_at_operating_point": 0.1764,
-              "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.626,
-                "pi_0.1pct": 0.1423
-              },
-              "expected_fp": 63,
-              "warning": null
-            }
-          },
-          "bootstrap_ci": {
-            "roc_auc": {
-              "point": 0.9295,
-              "ci_lower": 0.9271,
-              "ci_upper": 0.9318,
-              "std": 0.0012
-            },
-            "pr_auc": {
-              "point": 0.7662,
-              "ci_lower": 0.7594,
-              "ci_upper": 0.773,
-              "std": 0.0034
-            },
-            "f1": {
-              "point": 0.6989,
-              "ci_lower": 0.6932,
-              "ci_upper": 0.7049,
-              "std": 0.003
-            }
-          },
-          "breakdowns": {
-            "by_resolution": {
-              "resolved": {
-                "count": 62619,
-                "roc_auc": 0.9255,
-                "f1": 0.663
-              },
-              "no_ip": {
-                "count": 12820,
-                "roc_auc": 0.8747,
-                "f1": 0.7476
-              }
-            },
-            "by_source": {
-              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
-                "count": 48694,
-                "accuracy": 0.8842
-              },
-              "Github": {
-                "count": 1804,
-                "accuracy": 0.735
-              },
-              "MISP": {
-                "count": 356,
-                "accuracy": 0.8287
-              },
-              "Spam404": {
-                "count": 152,
-                "accuracy": 0.6842
-              },
-              "Steven Black": {
-                "count": 2474,
-                "accuracy": 0.8141
-              },
-              "The Firebog": {
-                "count": 2360,
-                "accuracy": 0.8631
-              },
-              "ThreatFox": {
-                "count": 4963,
-                "accuracy": 0.8352
-              },
-              "URLhaus": {
-                "count": 394,
-                "accuracy": 0.5431
-              },
-              "data/alexa.csv": {
-                "count": 7294,
-                "accuracy": 0.9724
-              },
-              "data/cisco_umbrella_year_filtered_domains.csv": {
-                "count": 6948,
-                "accuracy": 0.925
-              }
-            },
-            "by_malware_family": {
-              "Amadey": {
-                "count": 15,
-                "detection_rate_recall": 0.8667
-              },
-              "Astaroth": {
-                "count": 182,
-                "detection_rate_recall": 0.9451
-              },
-              "BazarBackdoor": {
-                "count": 30,
-                "detection_rate_recall": 1.0
-              },
-              "Bitter RAT": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Cerberus": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "Choziosi": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
-              "Chrysaor": {
-                "count": 99,
-                "detection_rate_recall": 0.9495
-              },
-              "Cobalt Strike": {
-                "count": 381,
-                "detection_rate_recall": 0.853
-              },
-              "CryptBot": {
-                "count": 201,
-                "detection_rate_recall": 0.9851
-              },
-              "Dridex": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
-              "FAKEUPDATES": {
-                "count": 6,
-                "detection_rate_recall": 1.0
-              },
-              "Formbook": {
-                "count": 13,
-                "detection_rate_recall": 0.9231
-              },
-              "Gozi": {
-                "count": 14,
-                "detection_rate_recall": 1.0
-              },
-              "Hook": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
-              },
-              "Hydra": {
-                "count": 61,
-                "detection_rate_recall": 0.8689
-              },
-              "IRATA": {
-                "count": 16,
-                "detection_rate_recall": 0.9375
-              },
-              "ISFB": {
-                "count": 63,
-                "detection_rate_recall": 0.9524
-              },
-              "IcedID": {
-                "count": 301,
-                "detection_rate_recall": 0.9635
-              },
-              "IcedID Downloader": {
-                "count": 58,
-                "detection_rate_recall": 0.9828
+                "detection_rate_recall": 0.8571
               },
               "Loki Password Stealer (PWS)": {
-                "count": 5,
-                "detection_rate_recall": 0.8
+                "count": 8,
+                "detection_rate_recall": 0.875
               },
               "Lu0Bot": {
-                "count": 10,
-                "detection_rate_recall": 1.0
+                "count": 8,
+                "detection_rate_recall": 0.875
               },
               "Lumma Stealer": {
-                "count": 10,
+                "count": 5,
                 "detection_rate_recall": 1.0
               },
               "Meduza Stealer": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+                "count": 8,
+                "detection_rate_recall": 0.875
               },
               "Mirai": {
-                "count": 8,
-                "detection_rate_recall": 0.75
+                "count": 13,
+                "detection_rate_recall": 0.6923
+              },
+              "MooBot": {
+                "count": 5,
+                "detection_rate_recall": 0.2
               },
               "Nanocore RAT": {
+                "count": 64,
+                "detection_rate_recall": 0.6094
+              },
+              "NetSupportManager RAT": {
+                "count": 14,
+                "detection_rate_recall": 0.4286
+              },
+              "NjRAT": {
                 "count": 8,
                 "detection_rate_recall": 0.625
               },
-              "NetSupportManager RAT": {
-                "count": 8,
-                "detection_rate_recall": 1.0
-              },
-              "OLDBAIT": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
               "Prometei": {
-                "count": 229,
+                "count": 214,
                 "detection_rate_recall": 1.0
               },
               "QakBot": {
-                "count": 2705,
-                "detection_rate_recall": 0.759
+                "count": 2733,
+                "detection_rate_recall": 0.5869
               },
               "Raccoon": {
-                "count": 11,
-                "detection_rate_recall": 0.8182
+                "count": 12,
+                "detection_rate_recall": 0.5833
               },
               "Raspberry Robin": {
-                "count": 24,
-                "detection_rate_recall": 0.6667
+                "count": 23,
+                "detection_rate_recall": 0.3478
               },
               "RedLine Stealer": {
-                "count": 29,
-                "detection_rate_recall": 0.6897
+                "count": 31,
+                "detection_rate_recall": 0.7097
+              },
+              "Remcos": {
+                "count": 37,
+                "detection_rate_recall": 0.1892
               },
               "SMSspy": {
-                "count": 31,
-                "detection_rate_recall": 0.9355
+                "count": 30,
+                "detection_rate_recall": 0.4
+              },
+              "ServHelper": {
+                "count": 8,
+                "detection_rate_recall": 0.5
               },
               "SharkBot": {
-                "count": 11,
-                "detection_rate_recall": 1.0
+                "count": 7,
+                "detection_rate_recall": 0.7143
               },
-              "SilverFish": {
-                "count": 11,
-                "detection_rate_recall": 0.9091
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.0714
               },
               "SmokeLoader": {
-                "count": 23,
-                "detection_rate_recall": 0.9565
-              },
-              "SystemBC": {
-                "count": 5,
-                "detection_rate_recall": 0.8
+                "count": 25,
+                "detection_rate_recall": 0.76
               },
               "TrickBot": {
                 "count": 10,
                 "detection_rate_recall": 1.0
               },
               "Vidar": {
-                "count": 113,
-                "detection_rate_recall": 0.9204
+                "count": 243,
+                "detection_rate_recall": 0.5021
+              },
+              "XOR DDoS": {
+                "count": 6,
+                "detection_rate_recall": 0.6667
               },
               "Zloader": {
-                "count": 19,
-                "detection_rate_recall": 1.0
+                "count": 27,
+                "detection_rate_recall": 0.8519
               },
               "magecart": {
-                "count": 21,
-                "detection_rate_recall": 1.0
+                "count": 26,
+                "detection_rate_recall": 0.7692
               },
               "unknown": {
-                "count": 7631,
-                "detection_rate_recall": 0.7962
+                "count": 9721,
+                "detection_rate_recall": 0.6218
               }
             }
           },
@@ -1228,309 +708,343 @@
               0.003,
               0.005
             ],
-            "epochs_trained": 200,
-            "best_val_auc": 0.9282,
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
             "use_class_weights": false,
-            "checkpoint_path": "/home/rohit/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_777.pt"
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.775,
+            "temperature": 0.7359,
+            "epochs_trained": 200,
+            "best_val_auc": 0.9263,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_1337.pt"
           }
         },
         {
-          "roc_auc": 0.932,
-          "pr_auc": 0.7802,
-          "f1": 0.6941,
-          "precision": 0.5968,
-          "recall": 0.8293,
-          "specificity": 0.8887,
-          "threshold": 0.22,
+          "roc_auc": 0.9184,
+          "pr_auc": 0.6674,
+          "f1": 0.6312,
+          "precision": 0.6228,
+          "recall": 0.6399,
+          "specificity": 0.9521,
+          "threshold": 0.58,
           "test_counts": {
-            "total": 75439,
-            "positives": 12503,
-            "negatives": 62936,
-            "sample_prevalence": 0.1657
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
           },
           "confusion_matrix": {
-            "tp": 10369,
-            "tn": 55932,
-            "fp": 7004,
-            "fn": 2134
+            "tp": 9676,
+            "tn": 116467,
+            "fp": 5861,
+            "fn": 5446
           },
           "operating_points": {
             "tpr_at_1.0pct_fpr": {
-              "tpr": 0.3793,
-              "threshold": 0.6876,
-              "realised_test_fpr": 0.010328,
-              "f1_at_operating_point": 0.53,
-              "precision_at_operating_point": 0.8795,
-              "recall_at_operating_point": 0.3793,
+              "tpr": 0.3712,
+              "threshold": 0.6131,
+              "realised_test_fpr": 0.010055,
+              "f1_at_operating_point": 0.5111,
+              "precision_at_operating_point": 0.8203,
+              "recall_at_operating_point": 0.3712,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.2706,
-                "pi_0.1pct": 0.0355
+                "pi_1.0pct": 0.2716,
+                "pi_0.1pct": 0.0356
               },
-              "expected_fp": 629,
+              "expected_fp": 1223,
               "warning": null
             },
             "tpr_at_0.1pct_fpr": {
-              "tpr": 0.1857,
-              "threshold": 0.8363,
-              "realised_test_fpr": 0.001271,
-              "f1_at_operating_point": 0.3116,
-              "precision_at_operating_point": 0.9667,
-              "recall_at_operating_point": 0.1857,
+              "tpr": 0.076,
+              "threshold": 0.683,
+              "realised_test_fpr": 0.000826,
+              "f1_at_operating_point": 0.1404,
+              "precision_at_operating_point": 0.9192,
+              "recall_at_operating_point": 0.076,
               "prevalence_adjusted_precision": {
-                "pi_1.0pct": 0.5961,
-                "pi_0.1pct": 0.1276
+                "pi_1.0pct": 0.4817,
+                "pi_0.1pct": 0.0843
               },
-              "expected_fp": 63,
+              "expected_fp": 122,
               "warning": null
             }
           },
           "bootstrap_ci": {
             "roc_auc": {
-              "point": 0.932,
-              "ci_lower": 0.9296,
-              "ci_upper": 0.9344,
+              "point": 0.9184,
+              "ci_lower": 0.916,
+              "ci_upper": 0.9207,
               "std": 0.0012
             },
             "pr_auc": {
-              "point": 0.7802,
-              "ci_lower": 0.7731,
-              "ci_upper": 0.7869,
-              "std": 0.0035
+              "point": 0.6675,
+              "ci_lower": 0.6594,
+              "ci_upper": 0.6759,
+              "std": 0.0042
             },
             "f1": {
-              "point": 0.6941,
-              "ci_lower": 0.6876,
-              "ci_upper": 0.6998,
+              "point": 0.6311,
+              "ci_lower": 0.6248,
+              "ci_upper": 0.6373,
               "std": 0.0032
             }
           },
           "breakdowns": {
             "by_resolution": {
               "resolved": {
-                "count": 62622,
-                "roc_auc": 0.9288,
-                "f1": 0.6621
+                "count": 95366,
+                "roc_auc": 0.9141,
+                "f1": 0.6119
               },
               "no_ip": {
-                "count": 12817,
-                "roc_auc": 0.8783,
-                "f1": 0.7403
+                "count": 42084,
+                "roc_auc": 0.9263,
+                "f1": 0.6629
               }
             },
             "by_source": {
               "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
-                "count": 48517,
-                "accuracy": 0.873
+                "count": 66844,
+                "accuracy": 0.9396
               },
               "Github": {
-                "count": 1812,
-                "accuracy": 0.761
+                "count": 1976,
+                "accuracy": 0.6999
               },
               "MISP": {
-                "count": 352,
-                "accuracy": 0.8494
+                "count": 488,
+                "accuracy": 0.6967
               },
               "Spam404": {
-                "count": 162,
-                "accuracy": 0.7469
+                "count": 163,
+                "accuracy": 0.7975
               },
               "Steven Black": {
-                "count": 2495,
-                "accuracy": 0.8285
+                "count": 4075,
+                "accuracy": 0.5227
               },
               "The Firebog": {
-                "count": 2410,
-                "accuracy": 0.8793
+                "count": 2502,
+                "accuracy": 0.7266
               },
               "ThreatFox": {
-                "count": 4882,
-                "accuracy": 0.8447
+                "count": 5533,
+                "accuracy": 0.6629
               },
               "URLhaus": {
-                "count": 390,
-                "accuracy": 0.6667
+                "count": 385,
+                "accuracy": 0.5377
               },
               "data/alexa.csv": {
-                "count": 7418,
-                "accuracy": 0.9743
+                "count": 7437,
+                "accuracy": 0.9435
               },
               "data/cisco_umbrella_year_filtered_domains.csv": {
-                "count": 7001,
-                "accuracy": 0.9072
+                "count": 48047,
+                "accuracy": 0.9708
               }
             },
             "by_malware_family": {
               "Amadey": {
-                "count": 14,
-                "detection_rate_recall": 0.7857
+                "count": 13,
+                "detection_rate_recall": 0.9231
               },
               "Astaroth": {
-                "count": 198,
-                "detection_rate_recall": 0.9293
+                "count": 208,
+                "detection_rate_recall": 0.7692
               },
               "AsyncRAT": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+                "count": 13,
+                "detection_rate_recall": 0.5385
               },
-              "BazarBackdoor": {
-                "count": 18,
+              "Aurora Stealer": {
+                "count": 12,
                 "detection_rate_recall": 1.0
               },
+              "Ave Maria": {
+                "count": 7,
+                "detection_rate_recall": 0.7143
+              },
+              "BRATA": {
+                "count": 5,
+                "detection_rate_recall": 0.4
+              },
+              "BazarBackdoor": {
+                "count": 24,
+                "detection_rate_recall": 0.9583
+              },
+              "Bitter RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
               "Choziosi": {
-                "count": 8,
-                "detection_rate_recall": 0.75
+                "count": 7,
+                "detection_rate_recall": 1.0
               },
               "Chrysaor": {
-                "count": 106,
-                "detection_rate_recall": 0.9623
+                "count": 103,
+                "detection_rate_recall": 0.932
               },
               "Cobalt Strike": {
-                "count": 375,
-                "detection_rate_recall": 0.8587
+                "count": 523,
+                "detection_rate_recall": 0.6233
               },
               "CryptBot": {
-                "count": 207,
-                "detection_rate_recall": 0.9903
+                "count": 225,
+                "detection_rate_recall": 0.7556
               },
               "FAKEUPDATES": {
-                "count": 12,
-                "detection_rate_recall": 0.8333
+                "count": 10,
+                "detection_rate_recall": 0.7
               },
               "Formbook": {
-                "count": 16,
-                "detection_rate_recall": 0.8125
+                "count": 21,
+                "detection_rate_recall": 0.9048
               },
               "Gozi": {
                 "count": 16,
-                "detection_rate_recall": 1.0
+                "detection_rate_recall": 0.875
+              },
+              "Grandoreiro": {
+                "count": 9,
+                "detection_rate_recall": 0.0
               },
               "Hancitor": {
-                "count": 5,
-                "detection_rate_recall": 1.0
+                "count": 8,
+                "detection_rate_recall": 0.875
               },
-              "Hook": {
-                "count": 6,
-                "detection_rate_recall": 0.8333
+              "Havoc": {
+                "count": 9,
+                "detection_rate_recall": 0.4444
               },
               "Hydra": {
-                "count": 54,
-                "detection_rate_recall": 1.0
+                "count": 62,
+                "detection_rate_recall": 0.9839
               },
               "IRATA": {
-                "count": 14,
-                "detection_rate_recall": 1.0
+                "count": 25,
+                "detection_rate_recall": 0.36
               },
               "ISFB": {
-                "count": 45,
-                "detection_rate_recall": 0.9778
+                "count": 50,
+                "detection_rate_recall": 0.82
               },
               "IcedID": {
-                "count": 316,
-                "detection_rate_recall": 0.981
+                "count": 290,
+                "detection_rate_recall": 0.931
               },
               "IcedID Downloader": {
-                "count": 47,
-                "detection_rate_recall": 0.9574
+                "count": 56,
+                "detection_rate_recall": 0.7321
               },
               "JSSLoader": {
-                "count": 5,
-                "detection_rate_recall": 1.0
-              },
-              "Joker": {
-                "count": 6,
-                "detection_rate_recall": 1.0
+                "count": 7,
+                "detection_rate_recall": 0.8571
               },
               "Loki Password Stealer (PWS)": {
-                "count": 5,
-                "detection_rate_recall": 1.0
+                "count": 13,
+                "detection_rate_recall": 0.3846
               },
               "Lu0Bot": {
-                "count": 9,
-                "detection_rate_recall": 1.0
+                "count": 13,
+                "detection_rate_recall": 0.8462
               },
               "Lumma Stealer": {
-                "count": 9,
-                "detection_rate_recall": 0.8889
+                "count": 7,
+                "detection_rate_recall": 1.0
               },
               "Mirai": {
-                "count": 12,
-                "detection_rate_recall": 0.8333
+                "count": 17,
+                "detection_rate_recall": 0.7647
+              },
+              "Nanocore RAT": {
+                "count": 56,
+                "detection_rate_recall": 0.6964
               },
               "NetSupportManager RAT": {
-                "count": 8,
-                "detection_rate_recall": 1.0
+                "count": 9,
+                "detection_rate_recall": 0.3333
               },
               "OLDBAIT": {
-                "count": 8,
-                "detection_rate_recall": 1.0
+                "count": 6,
+                "detection_rate_recall": 0.5
               },
               "Prometei": {
-                "count": 203,
+                "count": 217,
                 "detection_rate_recall": 1.0
               },
               "QakBot": {
-                "count": 2615,
-                "detection_rate_recall": 0.7694
+                "count": 2743,
+                "detection_rate_recall": 0.5891
+              },
+              "Quasar RAT": {
+                "count": 8,
+                "detection_rate_recall": 0.375
               },
               "Raccoon": {
-                "count": 8,
-                "detection_rate_recall": 1.0
+                "count": 9,
+                "detection_rate_recall": 0.4444
               },
               "Raspberry Robin": {
-                "count": 26,
-                "detection_rate_recall": 0.8077
+                "count": 29,
+                "detection_rate_recall": 0.4828
               },
               "RedLine Stealer": {
-                "count": 21,
-                "detection_rate_recall": 0.8571
+                "count": 34,
+                "detection_rate_recall": 0.8235
               },
               "Remcos": {
-                "count": 5,
-                "detection_rate_recall": 0.6
-              },
-              "Roaming Mantis": {
-                "count": 5,
-                "detection_rate_recall": 1.0
+                "count": 30,
+                "detection_rate_recall": 0.3
               },
               "SMSspy": {
-                "count": 27,
-                "detection_rate_recall": 1.0
+                "count": 25,
+                "detection_rate_recall": 0.52
               },
               "ServHelper": {
                 "count": 5,
                 "detection_rate_recall": 1.0
               },
               "SharkBot": {
-                "count": 8,
-                "detection_rate_recall": 1.0
+                "count": 12,
+                "detection_rate_recall": 0.6667
+              },
+              "SideWinder": {
+                "count": 11,
+                "detection_rate_recall": 0.0
               },
               "SilverFish": {
-                "count": 10,
-                "detection_rate_recall": 0.8
+                "count": 7,
+                "detection_rate_recall": 1.0
               },
               "SmokeLoader": {
-                "count": 38,
-                "detection_rate_recall": 0.9474
+                "count": 40,
+                "detection_rate_recall": 0.875
               },
-              "Vidar": {
-                "count": 122,
-                "detection_rate_recall": 0.8607
-              },
-              "XOR DDoS": {
+              "TrickBot": {
                 "count": 5,
                 "detection_rate_recall": 1.0
               },
+              "Vidar": {
+                "count": 230,
+                "detection_rate_recall": 0.4348
+              },
+              "XOR DDoS": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
               "Zloader": {
-                "count": 22,
-                "detection_rate_recall": 1.0
+                "count": 37,
+                "detection_rate_recall": 0.7568
               },
               "magecart": {
-                "count": 20,
-                "detection_rate_recall": 0.95
+                "count": 24,
+                "detection_rate_recall": 0.8333
               },
               "unknown": {
-                "count": 7725,
-                "detection_rate_recall": 0.8205
+                "count": 9701,
+                "detection_rate_recall": 0.6291
               }
             }
           },
@@ -1541,14 +1055,2807 @@
               0.003,
               0.005
             ],
-            "epochs_trained": 200,
-            "best_val_auc": 0.9324,
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
             "use_class_weights": false,
-            "checkpoint_path": "/home/rohit/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_999.pt"
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.58,
+            "temperature": 3.5067,
+            "epochs_trained": 112,
+            "best_val_auc": 0.9197,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_2024.pt"
+          }
+        },
+        {
+          "roc_auc": 0.9171,
+          "pr_auc": 0.6533,
+          "f1": 0.6157,
+          "precision": 0.6771,
+          "recall": 0.5645,
+          "specificity": 0.9667,
+          "threshold": 0.66,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 8536,
+            "tn": 118257,
+            "fp": 4071,
+            "fn": 6586
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.3568,
+              "threshold": 0.7019,
+              "realised_test_fpr": 0.009376,
+              "f1_at_operating_point": 0.4981,
+              "precision_at_operating_point": 0.8247,
+              "recall_at_operating_point": 0.3568,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2777,
+                "pi_0.1pct": 0.0367
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0388,
+              "threshold": 0.831,
+              "realised_test_fpr": 0.001014,
+              "f1_at_operating_point": 0.0741,
+              "precision_at_operating_point": 0.8256,
+              "recall_at_operating_point": 0.0388,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2789,
+                "pi_0.1pct": 0.0369
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.9171,
+              "ci_lower": 0.9148,
+              "ci_upper": 0.9194,
+              "std": 0.0012
+            },
+            "pr_auc": {
+              "point": 0.6533,
+              "ci_lower": 0.6447,
+              "ci_upper": 0.6616,
+              "std": 0.0043
+            },
+            "f1": {
+              "point": 0.6156,
+              "ci_lower": 0.6091,
+              "ci_upper": 0.6221,
+              "std": 0.0034
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95120,
+                "roc_auc": 0.9126,
+                "f1": 0.6065
+              },
+              "no_ip": {
+                "count": 42330,
+                "roc_auc": 0.9306,
+                "f1": 0.6313
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 67062,
+                "accuracy": 0.9556
+              },
+              "Github": {
+                "count": 2023,
+                "accuracy": 0.6426
+              },
+              "MISP": {
+                "count": 466,
+                "accuracy": 0.6652
+              },
+              "Spam404": {
+                "count": 153,
+                "accuracy": 0.732
+              },
+              "Steven Black": {
+                "count": 4041,
+                "accuracy": 0.4432
+              },
+              "The Firebog": {
+                "count": 2690,
+                "accuracy": 0.639
+              },
+              "ThreatFox": {
+                "count": 5353,
+                "accuracy": 0.5836
+              },
+              "URLhaus": {
+                "count": 396,
+                "accuracy": 0.4545
+              },
+              "data/alexa.csv": {
+                "count": 7397,
+                "accuracy": 0.9684
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47869,
+                "accuracy": 0.982
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 12,
+                "detection_rate_recall": 0.5
+              },
+              "Astaroth": {
+                "count": 207,
+                "detection_rate_recall": 0.6232
+              },
+              "AsyncRAT": {
+                "count": 18,
+                "detection_rate_recall": 0.3333
+              },
+              "Aurora Stealer": {
+                "count": 7,
+                "detection_rate_recall": 0.2857
+              },
+              "BRATA": {
+                "count": 7,
+                "detection_rate_recall": 0.4286
+              },
+              "BazarBackdoor": {
+                "count": 25,
+                "detection_rate_recall": 0.96
+              },
+              "Cerberus": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "Choziosi": {
+                "count": 8,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 97,
+                "detection_rate_recall": 0.9278
+              },
+              "Cobalt Strike": {
+                "count": 527,
+                "detection_rate_recall": 0.5939
+              },
+              "CryptBot": {
+                "count": 219,
+                "detection_rate_recall": 0.5616
+              },
+              "FAKEUPDATES": {
+                "count": 12,
+                "detection_rate_recall": 0.8333
+              },
+              "Formbook": {
+                "count": 22,
+                "detection_rate_recall": 0.7273
+              },
+              "Ghost RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Gozi": {
+                "count": 11,
+                "detection_rate_recall": 0.6364
+              },
+              "Grandoreiro": {
+                "count": 11,
+                "detection_rate_recall": 0.0
+              },
+              "Hancitor": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "Havoc": {
+                "count": 12,
+                "detection_rate_recall": 0.1667
+              },
+              "Hook": {
+                "count": 11,
+                "detection_rate_recall": 0.3636
+              },
+              "Hydra": {
+                "count": 68,
+                "detection_rate_recall": 1.0
+              },
+              "IRATA": {
+                "count": 25,
+                "detection_rate_recall": 0.08
+              },
+              "ISFB": {
+                "count": 43,
+                "detection_rate_recall": 0.6977
+              },
+              "IcedID": {
+                "count": 265,
+                "detection_rate_recall": 0.8755
+              },
+              "IcedID Downloader": {
+                "count": 36,
+                "detection_rate_recall": 0.8611
+              },
+              "Joker": {
+                "count": 12,
+                "detection_rate_recall": 0.8333
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Lu0Bot": {
+                "count": 7,
+                "detection_rate_recall": 0.7143
+              },
+              "Lumma Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "Meduza Stealer": {
+                "count": 5,
+                "detection_rate_recall": 0.0
+              },
+              "Mirai": {
+                "count": 12,
+                "detection_rate_recall": 0.5
+              },
+              "Nanocore RAT": {
+                "count": 50,
+                "detection_rate_recall": 0.64
+              },
+              "NetSupportManager RAT": {
+                "count": 11,
+                "detection_rate_recall": 0.3636
+              },
+              "NjRAT": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "Prometei": {
+                "count": 214,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2659,
+                "detection_rate_recall": 0.4915
+              },
+              "Raccoon": {
+                "count": 17,
+                "detection_rate_recall": 0.4118
+              },
+              "Raspberry Robin": {
+                "count": 29,
+                "detection_rate_recall": 0.6552
+              },
+              "RedLine Stealer": {
+                "count": 23,
+                "detection_rate_recall": 0.6522
+              },
+              "Remcos": {
+                "count": 43,
+                "detection_rate_recall": 0.3488
+              },
+              "SMSspy": {
+                "count": 32,
+                "detection_rate_recall": 0.4688
+              },
+              "ServHelper": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "SharkBot": {
+                "count": 10,
+                "detection_rate_recall": 0.9
+              },
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.2857
+              },
+              "SilverFish": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "SmokeLoader": {
+                "count": 26,
+                "detection_rate_recall": 0.7692
+              },
+              "TrickBot": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Vidar": {
+                "count": 221,
+                "detection_rate_recall": 0.5792
+              },
+              "Zloader": {
+                "count": 27,
+                "detection_rate_recall": 0.7407
+              },
+              "magecart": {
+                "count": 20,
+                "detection_rate_recall": 0.5
+              },
+              "unknown": {
+                "count": 9878,
+                "detection_rate_recall": 0.5553
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.66,
+            "temperature": 2.0918,
+            "epochs_trained": 97,
+            "best_val_auc": 0.9171,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_777.pt"
+          }
+        },
+        {
+          "roc_auc": 0.8813,
+          "pr_auc": 0.5562,
+          "f1": 0.555,
+          "precision": 0.4879,
+          "recall": 0.6434,
+          "specificity": 0.9165,
+          "threshold": 0.525,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 9729,
+            "tn": 112118,
+            "fp": 10210,
+            "fn": 5393
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.2676,
+              "threshold": 0.5313,
+              "realised_test_fpr": 0.009998,
+              "f1_at_operating_point": 0.3968,
+              "precision_at_operating_point": 0.7679,
+              "recall_at_operating_point": 0.2676,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2128,
+                "pi_0.1pct": 0.0261
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0011,
+              "threshold": 0.5988,
+              "realised_test_fpr": 0.00067,
+              "f1_at_operating_point": 0.0022,
+              "precision_at_operating_point": 0.1717,
+              "recall_at_operating_point": 0.0011,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0167,
+                "pi_0.1pct": 0.0017
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.8813,
+              "ci_lower": 0.8783,
+              "ci_upper": 0.8843,
+              "std": 0.0015
+            },
+            "pr_auc": {
+              "point": 0.5562,
+              "ci_lower": 0.5476,
+              "ci_upper": 0.565,
+              "std": 0.0045
+            },
+            "f1": {
+              "point": 0.555,
+              "ci_lower": 0.5486,
+              "ci_upper": 0.5618,
+              "std": 0.0032
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95347,
+                "roc_auc": 0.8819,
+                "f1": 0.5399
+              },
+              "no_ip": {
+                "count": 42103,
+                "roc_auc": 0.8855,
+                "f1": 0.5783
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 67271,
+                "accuracy": 0.9282
+              },
+              "Github": {
+                "count": 2011,
+                "accuracy": 0.736
+              },
+              "MISP": {
+                "count": 466,
+                "accuracy": 0.7554
+              },
+              "Spam404": {
+                "count": 177,
+                "accuracy": 0.7684
+              },
+              "Steven Black": {
+                "count": 4117,
+                "accuracy": 0.4766
+              },
+              "The Firebog": {
+                "count": 2588,
+                "accuracy": 0.801
+              },
+              "ThreatFox": {
+                "count": 5380,
+                "accuracy": 0.6567
+              },
+              "URLhaus": {
+                "count": 383,
+                "accuracy": 0.5039
+              },
+              "data/alexa.csv": {
+                "count": 7498,
+                "accuracy": 0.9305
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47559,
+                "accuracy": 0.8979
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 15,
+                "detection_rate_recall": 0.7333
+              },
+              "Astaroth": {
+                "count": 222,
+                "detection_rate_recall": 0.7342
+              },
+              "AsyncRAT": {
+                "count": 14,
+                "detection_rate_recall": 0.7857
+              },
+              "BRATA": {
+                "count": 9,
+                "detection_rate_recall": 0.8889
+              },
+              "BazarBackdoor": {
+                "count": 18,
+                "detection_rate_recall": 1.0
+              },
+              "Cerberus": {
+                "count": 8,
+                "detection_rate_recall": 0.75
+              },
+              "Choziosi": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 104,
+                "detection_rate_recall": 0.9327
+              },
+              "Cobalt Strike": {
+                "count": 523,
+                "detection_rate_recall": 0.6769
+              },
+              "CryptBot": {
+                "count": 220,
+                "detection_rate_recall": 0.8955
+              },
+              "FAKEUPDATES": {
+                "count": 11,
+                "detection_rate_recall": 0.7273
+              },
+              "Formbook": {
+                "count": 21,
+                "detection_rate_recall": 0.9524
+              },
+              "Ghost RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "Gozi": {
+                "count": 16,
+                "detection_rate_recall": 0.875
+              },
+              "Grandoreiro": {
+                "count": 13,
+                "detection_rate_recall": 0.0769
+              },
+              "Hancitor": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Havoc": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Hook": {
+                "count": 8,
+                "detection_rate_recall": 0.875
+              },
+              "Hydra": {
+                "count": 54,
+                "detection_rate_recall": 1.0
+              },
+              "IRATA": {
+                "count": 26,
+                "detection_rate_recall": 0.5385
+              },
+              "ISFB": {
+                "count": 45,
+                "detection_rate_recall": 0.8889
+              },
+              "IcedID": {
+                "count": 288,
+                "detection_rate_recall": 0.9236
+              },
+              "IcedID Downloader": {
+                "count": 41,
+                "detection_rate_recall": 0.8537
+              },
+              "Joker": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 10,
+                "detection_rate_recall": 0.8
+              },
+              "Lu0Bot": {
+                "count": 10,
+                "detection_rate_recall": 1.0
+              },
+              "Lumma Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.8889
+              },
+              "Meduza Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "Mirai": {
+                "count": 13,
+                "detection_rate_recall": 0.8462
+              },
+              "Nanocore RAT": {
+                "count": 52,
+                "detection_rate_recall": 0.7308
+              },
+              "NetSupportManager RAT": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "NjRAT": {
+                "count": 11,
+                "detection_rate_recall": 0.5455
+              },
+              "Prometei": {
+                "count": 215,
+                "detection_rate_recall": 0.9953
+              },
+              "QakBot": {
+                "count": 2638,
+                "detection_rate_recall": 0.536
+              },
+              "Quasar RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "Raccoon": {
+                "count": 8,
+                "detection_rate_recall": 0.625
+              },
+              "Raspberry Robin": {
+                "count": 31,
+                "detection_rate_recall": 0.8065
+              },
+              "RedLine Stealer": {
+                "count": 33,
+                "detection_rate_recall": 0.8788
+              },
+              "Remcos": {
+                "count": 35,
+                "detection_rate_recall": 0.4857
+              },
+              "SMSspy": {
+                "count": 28,
+                "detection_rate_recall": 0.6071
+              },
+              "ServHelper": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "SharkBot": {
+                "count": 11,
+                "detection_rate_recall": 0.9091
+              },
+              "SideWinder": {
+                "count": 15,
+                "detection_rate_recall": 0.2
+              },
+              "SilverFish": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "SmokeLoader": {
+                "count": 31,
+                "detection_rate_recall": 0.871
+              },
+              "TrickBot": {
+                "count": 11,
+                "detection_rate_recall": 1.0
+              },
+              "Vidar": {
+                "count": 224,
+                "detection_rate_recall": 0.4688
+              },
+              "XOR DDoS": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Zloader": {
+                "count": 32,
+                "detection_rate_recall": 1.0
+              },
+              "magecart": {
+                "count": 25,
+                "detection_rate_recall": 0.84
+              },
+              "unknown": {
+                "count": 9843,
+                "detection_rate_recall": 0.6353
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.525,
+            "temperature": 10.0,
+            "epochs_trained": 84,
+            "best_val_auc": 0.8788,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_random_seed_999.pt"
+          }
+        }
+      ]
+    },
+    "attn": {
+      "num_seeds": 5,
+      "split_type": "random",
+      "roc_auc_mean": 0.9038,
+      "roc_auc_std": 0.021,
+      "f1_mean": 0.6054,
+      "f1_std": 0.0213,
+      "pr_auc_mean": 0.6483,
+      "pr_auc_std": 0.0534,
+      "tpr_at_0.1pct_fpr_mean": 0.0834,
+      "runs": [
+        {
+          "roc_auc": 0.9038,
+          "pr_auc": 0.6233,
+          "f1": 0.6076,
+          "precision": 0.6276,
+          "recall": 0.5889,
+          "specificity": 0.9568,
+          "threshold": 0.61,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 8905,
+            "tn": 117043,
+            "fp": 5285,
+            "fn": 6217
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.342,
+              "threshold": 0.6424,
+              "realised_test_fpr": 0.010554,
+              "f1_at_operating_point": 0.4792,
+              "precision_at_operating_point": 0.8002,
+              "recall_at_operating_point": 0.342,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2466,
+                "pi_0.1pct": 0.0314
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0141,
+              "threshold": 0.7872,
+              "realised_test_fpr": 0.001071,
+              "f1_at_operating_point": 0.0275,
+              "precision_at_operating_point": 0.6192,
+              "recall_at_operating_point": 0.0141,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.1173,
+                "pi_0.1pct": 0.013
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.9037,
+              "ci_lower": 0.901,
+              "ci_upper": 0.9065,
+              "std": 0.0014
+            },
+            "pr_auc": {
+              "point": 0.6235,
+              "ci_lower": 0.615,
+              "ci_upper": 0.6318,
+              "std": 0.0044
+            },
+            "f1": {
+              "point": 0.6076,
+              "ci_lower": 0.6011,
+              "ci_upper": 0.6141,
+              "std": 0.0033
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95251,
+                "roc_auc": 0.8962,
+                "f1": 0.578
+              },
+              "no_ip": {
+                "count": 42199,
+                "roc_auc": 0.9153,
+                "f1": 0.6511
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 66909,
+                "accuracy": 0.9633
+              },
+              "Github": {
+                "count": 1996,
+                "accuracy": 0.6057
+              },
+              "MISP": {
+                "count": 462,
+                "accuracy": 0.5931
+              },
+              "Spam404": {
+                "count": 160,
+                "accuracy": 0.6875
+              },
+              "Steven Black": {
+                "count": 4124,
+                "accuracy": 0.4925
+              },
+              "The Firebog": {
+                "count": 2489,
+                "accuracy": 0.7296
+              },
+              "ThreatFox": {
+                "count": 5487,
+                "accuracy": 0.5991
+              },
+              "URLhaus": {
+                "count": 404,
+                "accuracy": 0.4406
+              },
+              "data/alexa.csv": {
+                "count": 7493,
+                "accuracy": 0.957
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47926,
+                "accuracy": 0.9476
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 14,
+                "detection_rate_recall": 0.7143
+              },
+              "Astaroth": {
+                "count": 212,
+                "detection_rate_recall": 0.7075
+              },
+              "AsyncRAT": {
+                "count": 16,
+                "detection_rate_recall": 0.375
+              },
+              "Aurora Stealer": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Ave Maria": {
+                "count": 6,
+                "detection_rate_recall": 0.6667
+              },
+              "BazarBackdoor": {
+                "count": 28,
+                "detection_rate_recall": 0.9286
+              },
+              "Chrysaor": {
+                "count": 110,
+                "detection_rate_recall": 0.8727
+              },
+              "Cobalt Strike": {
+                "count": 565,
+                "detection_rate_recall": 0.6566
+              },
+              "CryptBot": {
+                "count": 203,
+                "detection_rate_recall": 0.9606
+              },
+              "Emotet": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "FAKEUPDATES": {
+                "count": 9,
+                "detection_rate_recall": 0.8889
+              },
+              "Ficker Stealer": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Formbook": {
+                "count": 22,
+                "detection_rate_recall": 0.7273
+              },
+              "Gozi": {
+                "count": 15,
+                "detection_rate_recall": 0.6667
+              },
+              "Grandoreiro": {
+                "count": 16,
+                "detection_rate_recall": 0.1875
+              },
+              "Hancitor": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Havoc": {
+                "count": 11,
+                "detection_rate_recall": 0.7273
+              },
+              "Hydra": {
+                "count": 53,
+                "detection_rate_recall": 1.0
+              },
+              "IRATA": {
+                "count": 21,
+                "detection_rate_recall": 0.4286
+              },
+              "ISFB": {
+                "count": 64,
+                "detection_rate_recall": 0.7031
+              },
+              "IcedID": {
+                "count": 302,
+                "detection_rate_recall": 0.9073
+              },
+              "IcedID Downloader": {
+                "count": 50,
+                "detection_rate_recall": 0.84
+              },
+              "Joker": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Lu0Bot": {
+                "count": 15,
+                "detection_rate_recall": 0.8
+              },
+              "Lumma Stealer": {
+                "count": 10,
+                "detection_rate_recall": 1.0
+              },
+              "Mirai": {
+                "count": 15,
+                "detection_rate_recall": 0.6
+              },
+              "Nanocore RAT": {
+                "count": 57,
+                "detection_rate_recall": 0.6491
+              },
+              "NetSupportManager RAT": {
+                "count": 10,
+                "detection_rate_recall": 0.6
+              },
+              "NjRAT": {
+                "count": 9,
+                "detection_rate_recall": 0.2222
+              },
+              "OLDBAIT": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Prometei": {
+                "count": 206,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2711,
+                "detection_rate_recall": 0.4626
+              },
+              "Quasar RAT": {
+                "count": 7,
+                "detection_rate_recall": 0.4286
+              },
+              "Raccoon": {
+                "count": 12,
+                "detection_rate_recall": 0.6667
+              },
+              "Raspberry Robin": {
+                "count": 26,
+                "detection_rate_recall": 0.4231
+              },
+              "RedLine Stealer": {
+                "count": 25,
+                "detection_rate_recall": 0.84
+              },
+              "Remcos": {
+                "count": 37,
+                "detection_rate_recall": 0.4595
+              },
+              "Rhadamanthys": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
+              "Roaming Mantis": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "SMSspy": {
+                "count": 24,
+                "detection_rate_recall": 0.625
+              },
+              "ServHelper": {
+                "count": 8,
+                "detection_rate_recall": 0.875
+              },
+              "SharkBot": {
+                "count": 10,
+                "detection_rate_recall": 0.4
+              },
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.0
+              },
+              "SilverFish": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "SmokeLoader": {
+                "count": 30,
+                "detection_rate_recall": 0.4667
+              },
+              "SystemBC": {
+                "count": 5,
+                "detection_rate_recall": 0.0
+              },
+              "TrickBot": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Vidar": {
+                "count": 224,
+                "detection_rate_recall": 0.4554
+              },
+              "Zloader": {
+                "count": 32,
+                "detection_rate_recall": 0.625
+              },
+              "magecart": {
+                "count": 21,
+                "detection_rate_recall": 0.5238
+              },
+              "unknown": {
+                "count": 9737,
+                "detection_rate_recall": 0.5851
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.61,
+            "temperature": 2.394,
+            "epochs_trained": 98,
+            "best_val_auc": 0.9029,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_42.pt"
+          }
+        },
+        {
+          "roc_auc": 0.9335,
+          "pr_auc": 0.7187,
+          "f1": 0.635,
+          "precision": 0.701,
+          "recall": 0.5803,
+          "specificity": 0.9694,
+          "threshold": 0.68,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 8776,
+            "tn": 118584,
+            "fp": 3744,
+            "fn": 6346
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.4232,
+              "threshold": 0.7173,
+              "realised_test_fpr": 0.010447,
+              "f1_at_operating_point": 0.5613,
+              "precision_at_operating_point": 0.8335,
+              "recall_at_operating_point": 0.4232,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2903,
+                "pi_0.1pct": 0.039
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1779,
+              "threshold": 0.7957,
+              "realised_test_fpr": 0.001357,
+              "f1_at_operating_point": 0.2993,
+              "precision_at_operating_point": 0.9419,
+              "recall_at_operating_point": 0.1779,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.5697,
+                "pi_0.1pct": 0.116
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.9335,
+              "ci_lower": 0.9315,
+              "ci_upper": 0.9356,
+              "std": 0.001
+            },
+            "pr_auc": {
+              "point": 0.7186,
+              "ci_lower": 0.7117,
+              "ci_upper": 0.7253,
+              "std": 0.0036
+            },
+            "f1": {
+              "point": 0.6349,
+              "ci_lower": 0.6282,
+              "ci_upper": 0.6417,
+              "std": 0.0033
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95299,
+                "roc_auc": 0.9284,
+                "f1": 0.6414
+              },
+              "no_ip": {
+                "count": 42151,
+                "roc_auc": 0.9386,
+                "f1": 0.6245
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 67035,
+                "accuracy": 0.9717
+              },
+              "Github": {
+                "count": 1985,
+                "accuracy": 0.6826
+              },
+              "MISP": {
+                "count": 444,
+                "accuracy": 0.6644
+              },
+              "Spam404": {
+                "count": 154,
+                "accuracy": 0.6104
+              },
+              "Steven Black": {
+                "count": 4164,
+                "accuracy": 0.5415
+              },
+              "The Firebog": {
+                "count": 2481,
+                "accuracy": 0.5917
+              },
+              "ThreatFox": {
+                "count": 5512,
+                "accuracy": 0.5657
+              },
+              "URLhaus": {
+                "count": 382,
+                "accuracy": 0.5
+              },
+              "data/alexa.csv": {
+                "count": 7314,
+                "accuracy": 0.968
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47979,
+                "accuracy": 0.9664
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 18,
+                "detection_rate_recall": 0.6111
+              },
+              "Astaroth": {
+                "count": 202,
+                "detection_rate_recall": 0.5693
+              },
+              "AsyncRAT": {
+                "count": 15,
+                "detection_rate_recall": 0.3333
+              },
+              "Aurora Stealer": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Ave Maria": {
+                "count": 8,
+                "detection_rate_recall": 0.5
+              },
+              "BRATA": {
+                "count": 7,
+                "detection_rate_recall": 0.2857
+              },
+              "BazarBackdoor": {
+                "count": 27,
+                "detection_rate_recall": 0.8519
+              },
+              "Choziosi": {
+                "count": 8,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 118,
+                "detection_rate_recall": 0.9492
+              },
+              "Cobalt Strike": {
+                "count": 527,
+                "detection_rate_recall": 0.6509
+              },
+              "CryptBot": {
+                "count": 200,
+                "detection_rate_recall": 0.485
+              },
+              "FAKEUPDATES": {
+                "count": 10,
+                "detection_rate_recall": 0.8
+              },
+              "FastCash": {
+                "count": 5,
+                "detection_rate_recall": 0.4
+              },
+              "Formbook": {
+                "count": 10,
+                "detection_rate_recall": 0.9
+              },
+              "Gozi": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "Grandoreiro": {
+                "count": 10,
+                "detection_rate_recall": 0.1
+              },
+              "Hancitor": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Havoc": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Hook": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
+              "Hydra": {
+                "count": 60,
+                "detection_rate_recall": 0.65
+              },
+              "IRATA": {
+                "count": 20,
+                "detection_rate_recall": 0.35
+              },
+              "ISFB": {
+                "count": 55,
+                "detection_rate_recall": 0.4
+              },
+              "IcedID": {
+                "count": 323,
+                "detection_rate_recall": 0.356
+              },
+              "IcedID Downloader": {
+                "count": 50,
+                "detection_rate_recall": 0.7
+              },
+              "Joker": {
+                "count": 7,
+                "detection_rate_recall": 0.7143
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 8,
+                "detection_rate_recall": 0.375
+              },
+              "Lu0Bot": {
+                "count": 8,
+                "detection_rate_recall": 0.5
+              },
+              "Lumma Stealer": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Meduza Stealer": {
+                "count": 8,
+                "detection_rate_recall": 0.75
+              },
+              "Mirai": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "MooBot": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Nanocore RAT": {
+                "count": 64,
+                "detection_rate_recall": 0.6562
+              },
+              "NetSupportManager RAT": {
+                "count": 14,
+                "detection_rate_recall": 0.3571
+              },
+              "NjRAT": {
+                "count": 8,
+                "detection_rate_recall": 0.625
+              },
+              "Prometei": {
+                "count": 214,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2733,
+                "detection_rate_recall": 0.5349
+              },
+              "Raccoon": {
+                "count": 12,
+                "detection_rate_recall": 0.4167
+              },
+              "Raspberry Robin": {
+                "count": 23,
+                "detection_rate_recall": 0.2174
+              },
+              "RedLine Stealer": {
+                "count": 31,
+                "detection_rate_recall": 0.5484
+              },
+              "Remcos": {
+                "count": 37,
+                "detection_rate_recall": 0.2703
+              },
+              "SMSspy": {
+                "count": 30,
+                "detection_rate_recall": 0.2667
+              },
+              "ServHelper": {
+                "count": 8,
+                "detection_rate_recall": 0.0
+              },
+              "SharkBot": {
+                "count": 7,
+                "detection_rate_recall": 0.7143
+              },
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.2143
+              },
+              "SmokeLoader": {
+                "count": 25,
+                "detection_rate_recall": 0.64
+              },
+              "TrickBot": {
+                "count": 10,
+                "detection_rate_recall": 0.9
+              },
+              "Vidar": {
+                "count": 243,
+                "detection_rate_recall": 0.465
+              },
+              "XOR DDoS": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "Zloader": {
+                "count": 27,
+                "detection_rate_recall": 0.8519
+              },
+              "magecart": {
+                "count": 26,
+                "detection_rate_recall": 0.6154
+              },
+              "unknown": {
+                "count": 9721,
+                "detection_rate_recall": 0.5906
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.68,
+            "temperature": 1.8443,
+            "epochs_trained": 91,
+            "best_val_auc": 0.9341,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_1337.pt"
+          }
+        },
+        {
+          "roc_auc": 0.9199,
+          "pr_auc": 0.7041,
+          "f1": 0.6182,
+          "precision": 0.7115,
+          "recall": 0.5466,
+          "specificity": 0.9726,
+          "threshold": 0.69,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 8266,
+            "tn": 118976,
+            "fp": 3352,
+            "fn": 6856
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.4189,
+              "threshold": 0.7243,
+              "realised_test_fpr": 0.011706,
+              "f1_at_operating_point": 0.5535,
+              "precision_at_operating_point": 0.8156,
+              "recall_at_operating_point": 0.4189,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2655,
+                "pi_0.1pct": 0.0346
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1195,
+              "threshold": 0.8383,
+              "realised_test_fpr": 0.000858,
+              "f1_at_operating_point": 0.2122,
+              "precision_at_operating_point": 0.9451,
+              "recall_at_operating_point": 0.1195,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.5844,
+                "pi_0.1pct": 0.1223
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.9198,
+              "ci_lower": 0.9174,
+              "ci_upper": 0.9221,
+              "std": 0.0012
+            },
+            "pr_auc": {
+              "point": 0.7041,
+              "ci_lower": 0.6972,
+              "ci_upper": 0.7112,
+              "std": 0.0036
+            },
+            "f1": {
+              "point": 0.6183,
+              "ci_lower": 0.6111,
+              "ci_upper": 0.6254,
+              "std": 0.0035
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95366,
+                "roc_auc": 0.9141,
+                "f1": 0.6121
+              },
+              "no_ip": {
+                "count": 42084,
+                "roc_auc": 0.9277,
+                "f1": 0.6274
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 66844,
+                "accuracy": 0.9759
+              },
+              "Github": {
+                "count": 1976,
+                "accuracy": 0.6245
+              },
+              "MISP": {
+                "count": 488,
+                "accuracy": 0.6598
+              },
+              "Spam404": {
+                "count": 163,
+                "accuracy": 0.6503
+              },
+              "Steven Black": {
+                "count": 4075,
+                "accuracy": 0.438
+              },
+              "The Firebog": {
+                "count": 2502,
+                "accuracy": 0.6147
+              },
+              "ThreatFox": {
+                "count": 5533,
+                "accuracy": 0.5615
+              },
+              "URLhaus": {
+                "count": 385,
+                "accuracy": 0.4519
+              },
+              "data/alexa.csv": {
+                "count": 7437,
+                "accuracy": 0.9638
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 48047,
+                "accuracy": 0.9694
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "Astaroth": {
+                "count": 208,
+                "detection_rate_recall": 0.6202
+              },
+              "AsyncRAT": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "Aurora Stealer": {
+                "count": 12,
+                "detection_rate_recall": 0.6667
+              },
+              "Ave Maria": {
+                "count": 7,
+                "detection_rate_recall": 0.5714
+              },
+              "BRATA": {
+                "count": 5,
+                "detection_rate_recall": 0.0
+              },
+              "BazarBackdoor": {
+                "count": 24,
+                "detection_rate_recall": 0.9583
+              },
+              "Bitter RAT": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Choziosi": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 103,
+                "detection_rate_recall": 0.8641
+              },
+              "Cobalt Strike": {
+                "count": 523,
+                "detection_rate_recall": 0.6233
+              },
+              "CryptBot": {
+                "count": 225,
+                "detection_rate_recall": 0.7067
+              },
+              "FAKEUPDATES": {
+                "count": 10,
+                "detection_rate_recall": 0.7
+              },
+              "Formbook": {
+                "count": 21,
+                "detection_rate_recall": 0.8571
+              },
+              "Gozi": {
+                "count": 16,
+                "detection_rate_recall": 0.6875
+              },
+              "Grandoreiro": {
+                "count": 9,
+                "detection_rate_recall": 0.2222
+              },
+              "Hancitor": {
+                "count": 8,
+                "detection_rate_recall": 0.375
+              },
+              "Havoc": {
+                "count": 9,
+                "detection_rate_recall": 0.4444
+              },
+              "Hydra": {
+                "count": 62,
+                "detection_rate_recall": 0.9839
+              },
+              "IRATA": {
+                "count": 25,
+                "detection_rate_recall": 0.0
+              },
+              "ISFB": {
+                "count": 50,
+                "detection_rate_recall": 0.82
+              },
+              "IcedID": {
+                "count": 290,
+                "detection_rate_recall": 0.8862
+              },
+              "IcedID Downloader": {
+                "count": 56,
+                "detection_rate_recall": 0.6429
+              },
+              "JSSLoader": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 13,
+                "detection_rate_recall": 0.2308
+              },
+              "Lu0Bot": {
+                "count": 13,
+                "detection_rate_recall": 0.4615
+              },
+              "Lumma Stealer": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Mirai": {
+                "count": 17,
+                "detection_rate_recall": 0.6471
+              },
+              "Nanocore RAT": {
+                "count": 56,
+                "detection_rate_recall": 0.6964
+              },
+              "NetSupportManager RAT": {
+                "count": 9,
+                "detection_rate_recall": 0.4444
+              },
+              "OLDBAIT": {
+                "count": 6,
+                "detection_rate_recall": 0.3333
+              },
+              "Prometei": {
+                "count": 217,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2743,
+                "detection_rate_recall": 0.4597
+              },
+              "Quasar RAT": {
+                "count": 8,
+                "detection_rate_recall": 0.75
+              },
+              "Raccoon": {
+                "count": 9,
+                "detection_rate_recall": 0.3333
+              },
+              "Raspberry Robin": {
+                "count": 29,
+                "detection_rate_recall": 0.2069
+              },
+              "RedLine Stealer": {
+                "count": 34,
+                "detection_rate_recall": 0.7647
+              },
+              "Remcos": {
+                "count": 30,
+                "detection_rate_recall": 0.3333
+              },
+              "SMSspy": {
+                "count": 25,
+                "detection_rate_recall": 0.24
+              },
+              "ServHelper": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "SharkBot": {
+                "count": 12,
+                "detection_rate_recall": 0.25
+              },
+              "SideWinder": {
+                "count": 11,
+                "detection_rate_recall": 0.0
+              },
+              "SilverFish": {
+                "count": 7,
+                "detection_rate_recall": 0.8571
+              },
+              "SmokeLoader": {
+                "count": 40,
+                "detection_rate_recall": 0.8
+              },
+              "TrickBot": {
+                "count": 5,
+                "detection_rate_recall": 1.0
+              },
+              "Vidar": {
+                "count": 230,
+                "detection_rate_recall": 0.2565
+              },
+              "XOR DDoS": {
+                "count": 5,
+                "detection_rate_recall": 0.8
+              },
+              "Zloader": {
+                "count": 37,
+                "detection_rate_recall": 0.7568
+              },
+              "magecart": {
+                "count": 24,
+                "detection_rate_recall": 0.7917
+              },
+              "unknown": {
+                "count": 9701,
+                "detection_rate_recall": 0.538
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.69,
+            "temperature": 1.5421,
+            "epochs_trained": 90,
+            "best_val_auc": 0.9223,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_2024.pt"
+          }
+        },
+        {
+          "roc_auc": 0.8787,
+          "pr_auc": 0.5829,
+          "f1": 0.5725,
+          "precision": 0.6287,
+          "recall": 0.5255,
+          "specificity": 0.9616,
+          "threshold": 0.525,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 7947,
+            "tn": 117635,
+            "fp": 4693,
+            "fn": 7175
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.3441,
+              "threshold": 0.537,
+              "realised_test_fpr": 0.011755,
+              "f1_at_operating_point": 0.4782,
+              "precision_at_operating_point": 0.7835,
+              "recall_at_operating_point": 0.3441,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2282,
+                "pi_0.1pct": 0.0285
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0108,
+              "threshold": 0.8125,
+              "realised_test_fpr": 0.001038,
+              "f1_at_operating_point": 0.0213,
+              "precision_at_operating_point": 0.5636,
+              "recall_at_operating_point": 0.0108,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0954,
+                "pi_0.1pct": 0.0103
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.8786,
+              "ci_lower": 0.8755,
+              "ci_upper": 0.8819,
+              "std": 0.0016
+            },
+            "pr_auc": {
+              "point": 0.5831,
+              "ci_lower": 0.5738,
+              "ci_upper": 0.5921,
+              "std": 0.0047
+            },
+            "f1": {
+              "point": 0.5726,
+              "ci_lower": 0.5658,
+              "ci_upper": 0.5798,
+              "std": 0.0035
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95120,
+                "roc_auc": 0.8722,
+                "f1": 0.5658
+              },
+              "no_ip": {
+                "count": 42330,
+                "roc_auc": 0.8843,
+                "f1": 0.5827
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 67062,
+                "accuracy": 0.9794
+              },
+              "Github": {
+                "count": 2023,
+                "accuracy": 0.649
+              },
+              "MISP": {
+                "count": 466,
+                "accuracy": 0.6395
+              },
+              "Spam404": {
+                "count": 153,
+                "accuracy": 0.6209
+              },
+              "Steven Black": {
+                "count": 4041,
+                "accuracy": 0.3601
+              },
+              "The Firebog": {
+                "count": 2690,
+                "accuracy": 0.6126
+              },
+              "ThreatFox": {
+                "count": 5353,
+                "accuracy": 0.55
+              },
+              "URLhaus": {
+                "count": 396,
+                "accuracy": 0.4899
+              },
+              "data/alexa.csv": {
+                "count": 7397,
+                "accuracy": 0.8977
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47869,
+                "accuracy": 0.9466
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 12,
+                "detection_rate_recall": 0.5
+              },
+              "Astaroth": {
+                "count": 207,
+                "detection_rate_recall": 0.5266
+              },
+              "AsyncRAT": {
+                "count": 18,
+                "detection_rate_recall": 0.5
+              },
+              "Aurora Stealer": {
+                "count": 7,
+                "detection_rate_recall": 0.5714
+              },
+              "BRATA": {
+                "count": 7,
+                "detection_rate_recall": 0.0
+              },
+              "BazarBackdoor": {
+                "count": 25,
+                "detection_rate_recall": 1.0
+              },
+              "Cerberus": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Choziosi": {
+                "count": 8,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 97,
+                "detection_rate_recall": 0.9691
+              },
+              "Cobalt Strike": {
+                "count": 527,
+                "detection_rate_recall": 0.5408
+              },
+              "CryptBot": {
+                "count": 219,
+                "detection_rate_recall": 0.4201
+              },
+              "FAKEUPDATES": {
+                "count": 12,
+                "detection_rate_recall": 0.75
+              },
+              "Formbook": {
+                "count": 22,
+                "detection_rate_recall": 0.7727
+              },
+              "Ghost RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.0
+              },
+              "Gozi": {
+                "count": 11,
+                "detection_rate_recall": 0.5455
+              },
+              "Grandoreiro": {
+                "count": 11,
+                "detection_rate_recall": 0.0
+              },
+              "Hancitor": {
+                "count": 5,
+                "detection_rate_recall": 0.4
+              },
+              "Havoc": {
+                "count": 12,
+                "detection_rate_recall": 0.3333
+              },
+              "Hook": {
+                "count": 11,
+                "detection_rate_recall": 0.3636
+              },
+              "Hydra": {
+                "count": 68,
+                "detection_rate_recall": 0.9853
+              },
+              "IRATA": {
+                "count": 25,
+                "detection_rate_recall": 0.04
+              },
+              "ISFB": {
+                "count": 43,
+                "detection_rate_recall": 0.4884
+              },
+              "IcedID": {
+                "count": 265,
+                "detection_rate_recall": 0.7698
+              },
+              "IcedID Downloader": {
+                "count": 36,
+                "detection_rate_recall": 0.8611
+              },
+              "Joker": {
+                "count": 12,
+                "detection_rate_recall": 0.1667
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 6,
+                "detection_rate_recall": 0.1667
+              },
+              "Lu0Bot": {
+                "count": 7,
+                "detection_rate_recall": 0.0
+              },
+              "Lumma Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "Meduza Stealer": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Mirai": {
+                "count": 12,
+                "detection_rate_recall": 0.4167
+              },
+              "Nanocore RAT": {
+                "count": 50,
+                "detection_rate_recall": 0.66
+              },
+              "NetSupportManager RAT": {
+                "count": 11,
+                "detection_rate_recall": 0.3636
+              },
+              "NjRAT": {
+                "count": 5,
+                "detection_rate_recall": 0.6
+              },
+              "Prometei": {
+                "count": 214,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2659,
+                "detection_rate_recall": 0.5299
+              },
+              "Raccoon": {
+                "count": 17,
+                "detection_rate_recall": 0.6471
+              },
+              "Raspberry Robin": {
+                "count": 29,
+                "detection_rate_recall": 0.1034
+              },
+              "RedLine Stealer": {
+                "count": 23,
+                "detection_rate_recall": 0.3913
+              },
+              "Remcos": {
+                "count": 43,
+                "detection_rate_recall": 0.2791
+              },
+              "SMSspy": {
+                "count": 32,
+                "detection_rate_recall": 0.2812
+              },
+              "ServHelper": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "SharkBot": {
+                "count": 10,
+                "detection_rate_recall": 0.5
+              },
+              "SideWinder": {
+                "count": 14,
+                "detection_rate_recall": 0.0
+              },
+              "SilverFish": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "SmokeLoader": {
+                "count": 26,
+                "detection_rate_recall": 0.6538
+              },
+              "TrickBot": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Vidar": {
+                "count": 221,
+                "detection_rate_recall": 0.1538
+              },
+              "Zloader": {
+                "count": 27,
+                "detection_rate_recall": 0.7407
+              },
+              "magecart": {
+                "count": 20,
+                "detection_rate_recall": 0.8
+              },
+              "unknown": {
+                "count": 9878,
+                "detection_rate_recall": 0.5119
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.525,
+            "temperature": 10.0,
+            "epochs_trained": 89,
+            "best_val_auc": 0.8821,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_777.pt"
+          }
+        },
+        {
+          "roc_auc": 0.883,
+          "pr_auc": 0.6127,
+          "f1": 0.5938,
+          "precision": 0.6495,
+          "recall": 0.5469,
+          "specificity": 0.9635,
+          "threshold": 0.56,
+          "test_counts": {
+            "total": 137450,
+            "positives": 15122,
+            "negatives": 122328,
+            "sample_prevalence": 0.11
+          },
+          "confusion_matrix": {
+            "tp": 8270,
+            "tn": 117866,
+            "fp": 4462,
+            "fn": 6852
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.2943,
+              "threshold": 0.5926,
+              "realised_test_fpr": 0.010218,
+              "f1_at_operating_point": 0.4274,
+              "precision_at_operating_point": 0.7807,
+              "recall_at_operating_point": 0.2943,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.2253,
+                "pi_0.1pct": 0.028
+              },
+              "expected_fp": 1223,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0946,
+              "threshold": 0.6326,
+              "realised_test_fpr": 0.001071,
+              "f1_at_operating_point": 0.1715,
+              "precision_at_operating_point": 0.9161,
+              "recall_at_operating_point": 0.0946,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.4716,
+                "pi_0.1pct": 0.0813
+              },
+              "expected_fp": 122,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.8831,
+              "ci_lower": 0.88,
+              "ci_upper": 0.8863,
+              "std": 0.0016
+            },
+            "pr_auc": {
+              "point": 0.6128,
+              "ci_lower": 0.6049,
+              "ci_upper": 0.6216,
+              "std": 0.0044
+            },
+            "f1": {
+              "point": 0.5938,
+              "ci_lower": 0.5874,
+              "ci_upper": 0.6008,
+              "std": 0.0035
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 95347,
+                "roc_auc": 0.8719,
+                "f1": 0.5808
+              },
+              "no_ip": {
+                "count": 42103,
+                "roc_auc": 0.9011,
+                "f1": 0.614
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 67271,
+                "accuracy": 0.9578
+              },
+              "Github": {
+                "count": 2011,
+                "accuracy": 0.6534
+              },
+              "MISP": {
+                "count": 466,
+                "accuracy": 0.6202
+              },
+              "Spam404": {
+                "count": 177,
+                "accuracy": 0.6836
+              },
+              "Steven Black": {
+                "count": 4117,
+                "accuracy": 0.4042
+              },
+              "The Firebog": {
+                "count": 2588,
+                "accuracy": 0.6264
+              },
+              "ThreatFox": {
+                "count": 5380,
+                "accuracy": 0.5749
+              },
+              "URLhaus": {
+                "count": 383,
+                "accuracy": 0.4386
+              },
+              "data/alexa.csv": {
+                "count": 7498,
+                "accuracy": 0.9508
+              },
+              "data/cisco_umbrella_year_filtered_domains.csv": {
+                "count": 47559,
+                "accuracy": 0.9737
+              }
+            },
+            "by_malware_family": {
+              "Amadey": {
+                "count": 15,
+                "detection_rate_recall": 0.6
+              },
+              "Astaroth": {
+                "count": 222,
+                "detection_rate_recall": 0.7432
+              },
+              "AsyncRAT": {
+                "count": 14,
+                "detection_rate_recall": 0.5
+              },
+              "BRATA": {
+                "count": 9,
+                "detection_rate_recall": 0.0
+              },
+              "BazarBackdoor": {
+                "count": 18,
+                "detection_rate_recall": 0.9444
+              },
+              "Cerberus": {
+                "count": 8,
+                "detection_rate_recall": 0.375
+              },
+              "Choziosi": {
+                "count": 7,
+                "detection_rate_recall": 1.0
+              },
+              "Chrysaor": {
+                "count": 104,
+                "detection_rate_recall": 0.9519
+              },
+              "Cobalt Strike": {
+                "count": 523,
+                "detection_rate_recall": 0.4627
+              },
+              "CryptBot": {
+                "count": 220,
+                "detection_rate_recall": 0.7727
+              },
+              "FAKEUPDATES": {
+                "count": 11,
+                "detection_rate_recall": 0.6364
+              },
+              "Formbook": {
+                "count": 21,
+                "detection_rate_recall": 0.8571
+              },
+              "Ghost RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Gozi": {
+                "count": 16,
+                "detection_rate_recall": 0.8125
+              },
+              "Grandoreiro": {
+                "count": 13,
+                "detection_rate_recall": 0.0
+              },
+              "Hancitor": {
+                "count": 7,
+                "detection_rate_recall": 0.7143
+              },
+              "Havoc": {
+                "count": 6,
+                "detection_rate_recall": 0.6667
+              },
+              "Hook": {
+                "count": 8,
+                "detection_rate_recall": 0.375
+              },
+              "Hydra": {
+                "count": 54,
+                "detection_rate_recall": 1.0
+              },
+              "IRATA": {
+                "count": 26,
+                "detection_rate_recall": 0.0769
+              },
+              "ISFB": {
+                "count": 45,
+                "detection_rate_recall": 0.7556
+              },
+              "IcedID": {
+                "count": 288,
+                "detection_rate_recall": 0.9444
+              },
+              "IcedID Downloader": {
+                "count": 41,
+                "detection_rate_recall": 0.878
+              },
+              "Joker": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "Loki Password Stealer (PWS)": {
+                "count": 10,
+                "detection_rate_recall": 0.5
+              },
+              "Lu0Bot": {
+                "count": 10,
+                "detection_rate_recall": 0.9
+              },
+              "Lumma Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.7778
+              },
+              "Meduza Stealer": {
+                "count": 9,
+                "detection_rate_recall": 0.4444
+              },
+              "Mirai": {
+                "count": 13,
+                "detection_rate_recall": 0.6154
+              },
+              "Nanocore RAT": {
+                "count": 52,
+                "detection_rate_recall": 0.4423
+              },
+              "NetSupportManager RAT": {
+                "count": 13,
+                "detection_rate_recall": 0.7692
+              },
+              "NjRAT": {
+                "count": 11,
+                "detection_rate_recall": 0.3636
+              },
+              "Prometei": {
+                "count": 215,
+                "detection_rate_recall": 1.0
+              },
+              "QakBot": {
+                "count": 2638,
+                "detection_rate_recall": 0.4913
+              },
+              "Quasar RAT": {
+                "count": 5,
+                "detection_rate_recall": 0.2
+              },
+              "Raccoon": {
+                "count": 8,
+                "detection_rate_recall": 0.75
+              },
+              "Raspberry Robin": {
+                "count": 31,
+                "detection_rate_recall": 0.1935
+              },
+              "RedLine Stealer": {
+                "count": 33,
+                "detection_rate_recall": 0.7879
+              },
+              "Remcos": {
+                "count": 35,
+                "detection_rate_recall": 0.2
+              },
+              "SMSspy": {
+                "count": 28,
+                "detection_rate_recall": 0.1786
+              },
+              "ServHelper": {
+                "count": 6,
+                "detection_rate_recall": 0.8333
+              },
+              "SharkBot": {
+                "count": 11,
+                "detection_rate_recall": 0.9091
+              },
+              "SideWinder": {
+                "count": 15,
+                "detection_rate_recall": 0.0
+              },
+              "SilverFish": {
+                "count": 6,
+                "detection_rate_recall": 1.0
+              },
+              "SmokeLoader": {
+                "count": 31,
+                "detection_rate_recall": 0.7097
+              },
+              "TrickBot": {
+                "count": 11,
+                "detection_rate_recall": 0.9091
+              },
+              "Vidar": {
+                "count": 224,
+                "detection_rate_recall": 0.2991
+              },
+              "XOR DDoS": {
+                "count": 6,
+                "detection_rate_recall": 0.5
+              },
+              "Zloader": {
+                "count": 32,
+                "detection_rate_recall": 0.4375
+              },
+              "magecart": {
+                "count": 25,
+                "detection_rate_recall": 0.76
+              },
+              "unknown": {
+                "count": 9843,
+                "detection_rate_recall": 0.5323
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.56,
+            "temperature": 5.5306,
+            "epochs_trained": 102,
+            "best_val_auc": 0.8752,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_random_seed_999.pt"
           }
         }
       ]
     }
   },
-  "paired_comparisons": {}
+  "paired_comparisons": {
+    "sage_vs_attn": {
+      "per_seed": {
+        "42": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 2459.0,
+            "pvalue": 3.7872177911948933e-162,
+            "discordant_a_better": 4743,
+            "discordant_b_better": 2459,
+            "contingency_table": [
+              [
+                123489,
+                4743
+              ],
+              [
+                2459,
+                6759
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": 0.0342,
+            "ci_lower": 0.0324,
+            "ci_upper": 0.0359,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "1337": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 3056.0,
+            "pvalue": 0.898311627989507,
+            "discordant_a_better": 3067,
+            "discordant_b_better": 3056,
+            "contingency_table": [
+              [
+                124304,
+                3067
+              ],
+              [
+                3056,
+                7023
+              ]
+            ],
+            "interpretation": "no significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0064,
+            "ci_lower": -0.0077,
+            "ci_upper": -0.0053,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "2024": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 2763.0,
+            "pvalue": 1.1766730431014737e-41,
+            "discordant_a_better": 2763,
+            "discordant_b_better": 3862,
+            "contingency_table": [
+              [
+                123380,
+                2763
+              ],
+              [
+                3862,
+                7445
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0014,
+            "ci_lower": -0.0029,
+            "ci_upper": 0.0,
+            "pvalue_two_sided": 0.054
+          }
+        },
+        "777": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 3635.0,
+            "pvalue": 1.4652803225960583e-39,
+            "discordant_a_better": 4846,
+            "discordant_b_better": 3635,
+            "contingency_table": [
+              [
+                121947,
+                4846
+              ],
+              [
+                3635,
+                7022
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": 0.0384,
+            "ci_lower": 0.0361,
+            "ci_upper": 0.0407,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "999": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 3517.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 3517,
+            "discordant_b_better": 7806,
+            "contingency_table": [
+              [
+                118330,
+                3517
+              ],
+              [
+                7806,
+                7797
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0018,
+            "ci_lower": -0.004,
+            "ci_upper": 0.0005,
+            "pvalue_two_sided": 0.118
+          }
+        }
+      },
+      "cross_seed_summary": {
+        "num_evaluated_seeds": 5,
+        "mean_paired_auc_difference": 0.0126,
+        "mcnemar_significant_seeds_count": 4,
+        "auc_significant_seeds_count": 3,
+        "all_seeds_auc_significant": false
+      },
+      "pooled_summary": {
+        "mcnemar": {
+          "exact_statistic_min_b_c": 18936.0,
+          "pvalue": 3.880359989113424e-21,
+          "discordant_a_better": 18936,
+          "discordant_b_better": 20818,
+          "contingency_table": [
+            [
+              611450,
+              18936
+            ],
+            [
+              20818,
+              36046
+            ]
+          ],
+          "interpretation": "statistically significant difference"
+        },
+        "bootstrap_auc_diff": {
+          "mean_diff": 0.0113,
+          "ci_lower": 0.0101,
+          "ci_upper": 0.0125,
+          "pvalue_two_sided": 0.0
+        },
+        "warning": "Overlapping test cohorts across random seeds mean naive pooled tests have correlated observations. Refer to cross_seed_summary and per_seed results for uninflated degrees of freedom."
+      }
+    },
+    "sage_vs_xgboost": {
+      "per_seed": {
+        "42": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 5146.0,
+            "pvalue": 1.0487060896867044e-204,
+            "discordant_a_better": 8722,
+            "discordant_b_better": 5146,
+            "contingency_table": [
+              [
+                119510,
+                8722
+              ],
+              [
+                5146,
+                4072
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0026,
+            "ci_lower": -0.0046,
+            "ci_upper": -0.0006,
+            "pvalue_two_sided": 0.008
+          }
+        },
+        "1337": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 5758.0,
+            "pvalue": 1.0463420284121414e-125,
+            "discordant_a_better": 8608,
+            "discordant_b_better": 5758,
+            "contingency_table": [
+              [
+                118763,
+                8608
+              ],
+              [
+                5758,
+                4321
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0136,
+            "ci_lower": -0.0155,
+            "ci_upper": -0.0115,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "2024": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 6640.0,
+            "pvalue": 4.8026774169149434e-40,
+            "discordant_a_better": 8256,
+            "discordant_b_better": 6640,
+            "contingency_table": [
+              [
+                117887,
+                8256
+              ],
+              [
+                6640,
+                4667
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0216,
+            "ci_lower": -0.0239,
+            "ci_upper": -0.0193,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "777": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 6267.0,
+            "pvalue": 4.1631113141895474e-81,
+            "discordant_a_better": 8588,
+            "discordant_b_better": 6267,
+            "contingency_table": [
+              [
+                118205,
+                8588
+              ],
+              [
+                6267,
+                4390
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0225,
+            "ci_lower": -0.0245,
+            "ci_upper": -0.0202,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "999": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 6364.0,
+            "pvalue": 3.227119597342608e-114,
+            "discordant_a_better": 6364,
+            "discordant_b_better": 9190,
+            "contingency_table": [
+              [
+                115483,
+                6364
+              ],
+              [
+                9190,
+                6413
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0592,
+            "ci_lower": -0.062,
+            "ci_upper": -0.0563,
+            "pvalue_two_sided": 0.0
+          }
+        }
+      },
+      "cross_seed_summary": {
+        "num_evaluated_seeds": 5,
+        "mean_paired_auc_difference": -0.0239,
+        "mcnemar_significant_seeds_count": 5,
+        "auc_significant_seeds_count": 5,
+        "all_seeds_auc_significant": true
+      },
+      "pooled_summary": {
+        "mcnemar": {
+          "exact_statistic_min_b_c": 33001.0,
+          "pvalue": 2.9405380035804714e-170,
+          "discordant_a_better": 40538,
+          "discordant_b_better": 33001,
+          "contingency_table": [
+            [
+              589848,
+              40538
+            ],
+            [
+              33001,
+              23863
+            ]
+          ],
+          "interpretation": "statistically significant difference"
+        },
+        "bootstrap_auc_diff": {
+          "mean_diff": -0.0661,
+          "ci_lower": -0.0672,
+          "ci_upper": -0.065,
+          "pvalue_two_sided": 0.0
+        },
+        "warning": "Overlapping test cohorts across random seeds mean naive pooled tests have correlated observations. Refer to cross_seed_summary and per_seed results for uninflated degrees of freedom."
+      }
+    }
+  }
 }
