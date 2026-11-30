@@ -1,0 +1,10 @@
+loading from: /data/rohit-Malicious-HDG/Malicious-HDG-self/data/processed/real
+dom cols: 30 names: 30 missing drift names: []
+seed 42 | A full (as in report)      | test AUC 0.9659
+seed 42 | B minus 5 drift features   | test AUC 0.9617
+seed 42 | C no 1-hop infra           | test AUC 0.9527
+seed 42 | D no 1-hop, minus drift    | test AUC 0.9425
+seed 1337 | A full (as in report)      | test AUC 0.9660
+seed 1337 | B minus 5 drift features   | test AUC 0.9607
+seed 1337 | C no 1-hop infra           | test AUC 0.9529
+seed 1337 | D no 1-hop, minus drift    | test AUC 0.9421
