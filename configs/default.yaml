@@ -109,11 +109,11 @@ model:
     weight_decay: 0.0001
     batch_size: 1024 # Note: GNN training is full-batch transductive; this parameter is unused for graph training
     use_class_weights: false
-    loss_type: "focal" # "ce", "class_weighted", "effective_samples", or "focal"
+    loss_type: "ce" # "ce", "class_weighted", "effective_samples", or "focal" (use "ce" for calibrated base GNN; Stage 6d handles pAUC/Stacker)
     focal_gamma: 2.0 # Modulation factor for easy negative down-weighting
     focal_alpha: 0.75 # Minority class weight balance
     effective_beta: 0.9999 # Cui et al. effective number of samples smoothing
-    threshold_criterion: "f0.5" # "f1", "f0.5", or "constrained_fpr"
+    threshold_criterion: "f1" # "f1", "f0.5", or "constrained_fpr"
     max_validation_fpr: 0.015 # Maximum allowed validation FPR for constrained thresholding
     use_temperature_scaling: true # Guo et al. validation NLL temperature calibration
     pauc_k_fraction: 0.01 # CVaR top-K fraction for Stage 6d fine-tuning

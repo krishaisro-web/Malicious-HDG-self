@@ -1067,7 +1067,20 @@ def main() -> None:
         doc.append("| pAUC Fine-Tuning (CVaR Top-k) | — | — | — | — | *Pending execution on cluster (Phase 2)* |")
 
     doc.append("")
-    doc.append(r"**Scientific Provenance & Statistical Power**: In strict compliance with the analysis plan committed in git prior to running (`docs/analysis_plan.md`), both interventions failed to satisfy the pre-registered threshold ($\Delta \text{TPR}_{0.1\%} \ge +3.0\text{ pp}$ with CI strictly $> 0$). At $\text{FPR} \le 0.10\%$, the test partition contains only $\sim 10$ false positives, meaning the endpoint is statistically underpowered; the observed $+0.83\text{ pp}$ gain (95% CI: `[-0.42, +2.10]`) is technically **inconclusive** rather than definitive proof of zero effect. We report it as a pre-committed negative result at the primary operational endpoint ($\text{FPR} \le 0.1\%$), while designating Partial AUC ($\text{FPR} \le 1.0\%$) and TPR @ 1.0% FPR as exploratory secondary endpoints.")
+    st_ok = bool(stacker_file and load_json_if_exists(stacker_file).get("is_positive_result"))
+    p_ok = bool(pauc_file and load_json_if_exists(pauc_file).get("is_positive_result"))
+    if st_ok or p_ok:
+        passed_names = []
+        if st_ok:
+            passed_names.append("Post-Hoc Stacker")
+        if p_ok:
+            passed_names.append("pAUC Fine-Tuning")
+        doc.append(
+            f"**Scientific Provenance & Statistical Power**: Evaluated strictly under the pre-committed analysis plan (`docs/analysis_plan.md`; threshold $\\Delta \\text{{TPR}}_{{0.1\\%}} \\ge +3.0\\text{{ pp}}$ with 95% CI strictly $> 0$). "
+            f"{' and '.join(passed_names)} satisfied the pre-registered criterion (`POSITIVE_RESULT`). Partial AUC ($\\text{{FPR}} \\le 1.0\\%$) and TPR @ 1.0% FPR are also reported as secondary endpoints."
+        )
+    else:
+        doc.append(r"**Scientific Provenance & Statistical Power**: In strict compliance with the analysis plan committed in git prior to running (`docs/analysis_plan.md`), neither intervention satisfied the pre-registered threshold ($\Delta \text{TPR}_{0.1\%} \ge +3.0\text{ pp}$ with CI strictly $> 0$). We report this transparently as a pre-committed negative result at the primary operational endpoint ($\text{FPR} \le 0.1\%$), while designating Partial AUC ($\text{FPR} \le 1.0\%$) and TPR @ 1.0% FPR as exploratory secondary endpoints.")
     doc.append("")
 
     # =========================================================================

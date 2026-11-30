@@ -203,8 +203,8 @@ success "Stage 5 (Baselines) PASSED."
 log "STAGE 6a: Training & Evaluating HeteroGNN on GPU (Random Split with Certified Calibration)..."
 ${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type random --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
 
-log "STAGE 6b: Training & Evaluating HeteroGNN on GPU (Time Split - Inference-Only Temporal)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type time --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+log "STAGE 6b: Training & Evaluating HeteroGNN on GPU (Time Split - RDAP Birth-Cohort t_reg)..."
+${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type time --temporal-axis t_reg --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
 
 log "STAGE 6c: Training & Evaluating HeteroGNN on GPU (Group Split - Infrastructure Component Holdout)..."
 ${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type group --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
@@ -265,14 +265,18 @@ success "Stage 11 (Streaming Continual Learning) PASSED."
 # ------------------------------------------------------------------------------
 log "STAGE 12: Calibrating Certified 0.1% FPR Threshold & Emitting BIND RPZ Zone File..."
 RPZ_EXTRA_ARGS=()
-if [ -f "${CKPT_DIR}/gnn_attn_time_seed_42.pt" ]; then
+if [ -f "${CKPT_DIR}/gnn_sage_apex_cluster_seed_42.pt" ]; then
+    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_apex_cluster_seed_42.pt" --split-type apex_cluster)
+elif [ -f "${CKPT_DIR}/gnn_attn_apex_cluster_seed_42.pt" ]; then
+    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_apex_cluster_seed_42.pt" --split-type apex_cluster)
+elif [ -f "${CKPT_DIR}/gnn_sage_random_seed_42.pt" ]; then
+    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_random_seed_42.pt" --split-type random)
+elif [ -f "${CKPT_DIR}/gnn_attn_random_seed_42.pt" ]; then
+    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_random_seed_42.pt" --split-type random)
+elif [ -f "${CKPT_DIR}/gnn_attn_time_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_time_seed_42.pt" --split-type time)
 elif [ -f "${CKPT_DIR}/gnn_sage_time_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_time_seed_42.pt" --split-type time)
-elif [ -f "${CKPT_DIR}/gnn_attn_random_seed_42.pt" ]; then
-    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_random_seed_42.pt" --split-type random)
-elif [ -f "${CKPT_DIR}/gnn_sage_random_seed_42.pt" ]; then
-    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_random_seed_42.pt" --split-type random)
 fi
 ${PYTHON_BIN} -m pipeline.10_emit_rpz --config "${CONFIG_FILE}" --target-fpr 0.001 --out-dir "${OUT_DIR}" ${RPZ_EXTRA_ARGS[@]+"${RPZ_EXTRA_ARGS[@]}"} ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
 success "Stage 12 (Certified RPZ Emission) PASSED."

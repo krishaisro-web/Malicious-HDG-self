@@ -383,7 +383,7 @@ def main() -> None:
             char_cnn_dim = int(m_cfg.get("char_cnn_dim", 16))
             use_comp_gate = bool(m_cfg.get("use_completeness_gate", False))
             use_gated_agg = bool(var_cfg.get("use_gated_agg", True))
-            use_grl_flag = bool(tr_cfg.get("use_grl", False))
+            use_grl_flag = bool(tr_cfg.get("use_grl", False)) and is_time_split
             num_envs = 2 if use_grl_flag else 0
 
             model = HeteroGNN(
@@ -454,7 +454,7 @@ def main() -> None:
                 use_coral=bool(tr_cfg.get("use_coral", False)) and is_time_split,
                 coral_weight=float(tr_cfg.get("coral_weight", 0.1)),
                 coral_max_samples=int(tr_cfg.get("coral_max_samples", 8192)),
-                use_group_dro=bool(tr_cfg.get("use_group_dro", False)),
+                use_group_dro=bool(tr_cfg.get("use_group_dro", False)) and is_time_split,
                 dro_eta=float(tr_cfg.get("dro_eta", 0.05)),
                 drop_drift_shortcuts=bool(tr_cfg.get("drop_drift_shortcuts_on_shift", False)) and is_time_split,
                 co_primary_cross_source=bool(tr_cfg.get("co_primary_cross_source", False)) and is_time_split,
