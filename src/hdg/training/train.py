@@ -178,11 +178,18 @@ def _extract_graph_aux_inputs(
     return (ew_dict if ew_dict else None), char_bytes
 
 
+def _extract_lex_x(graph: HeteroData) -> Optional[torch.Tensor]:
+    """Extracts optional train-fit lexical/1-hop feature tensor `lex_x` from primary domain nodes."""
+    primary_nt = get_primary_domain_node_type(graph)
+    return getattr(graph[primary_nt], "lex_x", None)
+
+
 def _forward_model(
     model: nn.Module,
     graph: HeteroData,
     edge_weight_dict: Optional[Dict[Tuple[str, str, str], torch.Tensor]],
     char_bytes: Optional[torch.Tensor],
+    lex_x: Optional[torch.Tensor] = None,
     grl_lambda: float = 0.0,
 ) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
     """Unified forward dispatch supporting both RFC-003 models and legacy nn.Modules."""
@@ -192,6 +199,7 @@ def _forward_model(
             graph.edge_index_dict,
             edge_weight_dict=edge_weight_dict,
             char_bytes=char_bytes,
+            lex_x=lex_x,
             grl_lambda=grl_lambda,
         )
     logits = model(graph.x_dict, graph.edge_index_dict)
@@ -239,6 +247,10 @@ def train_eval_gnn(
     threshold_criterion: str = "f1",
     max_validation_fpr: float = 0.015,
     use_temperature_scaling: bool = False,
+    pauc_aux_weight: float = 0.0,
+    pauc_k_fraction: float = 0.01,
+    pauc_margin: float = 0.20,
+    pauc_warmup_epochs: int = 15,
 ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray, nn.Module]:
     """
     Trains HeteroGNN with early stopping on validation ROC-AUC and validation-tuned threshold.
@@ -310,6 +322,7 @@ def train_eval_gnn(
     model = model.to(device)
     data = data.to(device)
     edge_weight_dict, char_bytes = _extract_graph_aux_inputs(data)
+    lex_x = _extract_lex_x(data)
 
     train_idx = torch.tensor(splits.train_indices, dtype=torch.long, device=device)
     val_idx = torch.tensor(splits.val_indices, dtype=torch.long, device=device)
@@ -434,7 +447,7 @@ def train_eval_gnn(
             for _ in range(min(5, epochs)):
                 model.train()
                 opt_cand.zero_grad(set_to_none=True)
-                out_c, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+                out_c, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
                 loss_c = _compute_cls_loss(
                     out_c[train_idx],
                     y_all[train_idx],
@@ -448,7 +461,7 @@ def train_eval_gnn(
                 opt_cand.step()
             model.eval()
             with torch.no_grad():
-                val_c, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+                val_c, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
                 val_probs_c = F.softmax(val_c[val_idx], dim=-1)[:, 1].cpu().numpy()
                 auc_c = evaluate_predictions(y_all[val_idx].cpu().numpy(), val_probs_c)["roc_auc"]
             if auc_c > best_grid_auc:
@@ -502,7 +515,7 @@ def train_eval_gnn(
             p_prog = float(epoch) / float(max(1, epochs))
             grl_lambda = float(2.0 / (1.0 + math.exp(-10.0 * p_prog)) - 1.0) if active_grl else 0.0
             out, dom_emb, env_logits = _forward_model(
-                model, data, edge_weight_dict, char_bytes, grl_lambda=grl_lambda
+                model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=grl_lambda
             )
 
             if dro_q is not None and len(dro_group_masks) >= 2:
@@ -539,6 +552,15 @@ def train_eval_gnn(
                 c_loss = deep_coral_loss(dom_emb[train_idx], dom_emb[test_idx], max_samples=coral_max_samples)
                 loss = loss + coral_weight * c_loss
 
+            if pauc_aux_weight > 0.0 and epoch > pauc_warmup_epochs:
+                p_loss = cvar_topk_pauc_loss(
+                    out[train_idx],
+                    y_all[train_idx],
+                    k_fraction=pauc_k_fraction,
+                    margin=pauc_margin,
+                )
+                loss = loss + pauc_aux_weight * p_loss
+
             loss.backward()
             optimizer.step()
             train_loss = loss.item()
@@ -556,7 +578,7 @@ def train_eval_gnn(
         # Validation step
         model.eval()
         with torch.no_grad():
-            val_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+            val_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
             val_loss = _compute_cls_loss(
                 val_out[val_idx],
                 y_all[val_idx],
@@ -657,13 +679,14 @@ def train_eval_gnn(
 
     model.eval()
     with torch.no_grad():
-        final_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+        final_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
         val_logits_np = final_out[val_idx].cpu().numpy()
 
         if eval_data is not None:
             eval_data = eval_data.to(device)
             ev_ew, ev_cb = _extract_graph_aux_inputs(eval_data)
-            test_out, _, _ = _forward_model(model, eval_data, ev_ew, ev_cb, grl_lambda=0.0)
+            ev_lex = _extract_lex_x(eval_data)
+            test_out, _, _ = _forward_model(model, eval_data, ev_ew, ev_cb, lex_x=ev_lex, grl_lambda=0.0)
             test_logits_np = test_out[test_idx].cpu().numpy()
             del test_out
         else:
@@ -934,6 +957,7 @@ def fine_tune_pauc_gnn(
     data = data.to(device)
     primary_nt = get_primary_domain_node_type(data)
     edge_weight_dict, char_bytes = _extract_graph_aux_inputs(data)
+    lex_x = _extract_lex_x(data)
 
     # Load starting checkpoint weights if available
     if checkpoint_path is not None and Path(checkpoint_path).exists():
@@ -965,7 +989,7 @@ def fine_tune_pauc_gnn(
         model.train()
         optimizer.zero_grad(set_to_none=True)
 
-        out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+        out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
         cls_loss = _compute_cls_loss(
             out[train_idx],
             y_all[train_idx],
@@ -985,7 +1009,7 @@ def fine_tune_pauc_gnn(
         # Validation step: compute partial AUC over FPR <= max_val_fpr
         model.eval()
         with torch.no_grad():
-            val_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+            val_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
             val_probs = F.softmax(val_out[val_idx], dim=-1)[:, 1].cpu().numpy()
             del val_out
 
@@ -1012,7 +1036,7 @@ def fine_tune_pauc_gnn(
     model.load_state_dict(best_weights)
     model.eval()
     with torch.no_grad():
-        final_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, grl_lambda=0.0)
+        final_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
         test_logits_np = final_out[test_idx].cpu().numpy()
         val_logits_np = final_out[val_idx].cpu().numpy()
         test_true = y_all[test_idx].cpu().numpy()

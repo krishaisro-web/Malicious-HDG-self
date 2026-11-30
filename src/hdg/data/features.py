@@ -784,3 +784,169 @@ def get_primary_domain_node_type(data: Any) -> str:
     """Returns `'fqdn'` for RFC-001 hierarchical graphs and `'domain'` otherwise."""
     node_types = getattr(data, "node_types", ())
     return "fqdn" if "fqdn" in node_types else "domain"
+
+
+def extract_1hop_infra_features_for_tabular(df: pd.DataFrame) -> np.ndarray:
+    """
+    Extracts 10 flattened 1-hop infrastructure summary features per domain (zero label leakage).
+    Shared across tabular XGBoost baselines and HeteroGNN lexical/structural skip features.
+    """
+    n = len(df)
+    if n == 0:
+        return np.empty((0, 10), dtype=np.float32)
+
+    mat = np.zeros((n, 10), dtype=np.float32)
+    col_asns = df["asns"].tolist() if "asns" in df.columns else [None] * n
+    col_ip_recs = df["ip_records"].tolist() if "ip_records" in df.columns else [None] * n
+    col_ns = df["nameservers"].tolist() if "nameservers" in df.columns else [None] * n
+    col_cert_org = df["cert_org"].tolist() if "cert_org" in df.columns else [None] * n
+    col_cert_self = df["cert_is_self_signed"].tolist() if "cert_is_self_signed" in df.columns else [False] * n
+    col_reg_w = df["reg_has_whois"].tolist() if "reg_has_whois" in df.columns else [False] * n
+    col_reg_e = df["reg_has_email"].tolist() if "reg_has_email" in df.columns else [False] * n
+    col_reg_u = df["reg_has_url"].tolist() if "reg_has_url" in df.columns else [False] * n
+    col_reg_t = df["reg_has_tel"].tolist() if "reg_has_tel" in df.columns else [False] * n
+
+    for i in range(n):
+        asns_i = col_asns[i]
+        asn_cnt = float(len(asns_i)) if isinstance(asns_i, (list, np.ndarray)) else 0.0
+
+        ip_recs = col_ip_recs[i]
+        cloud_hits = 0
+        host_hits = 0
+        geo_miss = 0
+        plen_sum = 0.0
+        plen_cnt = 0
+        rec_cnt = 0
+        if isinstance(ip_recs, (list, np.ndarray)):
+            for r in ip_recs:
+                if not isinstance(r, dict):
+                    continue
+                rec_cnt += 1
+                org_s = str(r.get("asn_org") or "").lower()
+                if any(k in org_s for k in _CLOUD_CDN_KW):
+                    cloud_hits += 1
+                if any(k in org_s for k in _HOSTING_VPS_KW):
+                    host_hits += 1
+                if not (r.get("country_code") or r.get("country")):
+                    geo_miss += 1
+                if r.get("prefix_len") is not None:
+                    plen_sum += float(r["prefix_len"]) / 32.0
+                    plen_cnt += 1
+
+        ns_list = col_ns[i]
+        ns_major_share = 0.0
+        if isinstance(ns_list, (list, np.ndarray)) and len(ns_list) > 0:
+            maj = sum(1 for ns in ns_list if any(k in str(ns).lower() for k in _MAJOR_DNS_CDN_KW))
+            ns_major_share = float(maj / len(ns_list))
+
+        c_org = str(col_cert_org[i] or "").lower()
+        c_free = 1.0 if any(k in c_org for k in _FREE_AUTO_CA_KW) else 0.0
+        c_paid = 1.0 if any(k in c_org for k in _PAID_EV_CA_KW) else 0.0
+        c_self = 1.0 if bool(col_cert_self[i]) else 0.0
+        reg_comp = float(
+            int(bool(col_reg_w[i])) + int(bool(col_reg_e[i])) + int(bool(col_reg_u[i])) + int(bool(col_reg_t[i]))
+        ) / 4.0
+
+        mat[i] = [
+            float(np.log1p(asn_cnt)),
+            float(cloud_hits / max(1, rec_cnt)),
+            float(host_hits / max(1, rec_cnt)),
+            float(geo_miss / max(1, rec_cnt)) if rec_cnt > 0 else 1.0,
+            float(plen_sum / max(1, plen_cnt)),
+            c_free,
+            c_paid,
+            c_self,
+            reg_comp,
+            ns_major_share,
+        ]
+    return mat
+
+
+def build_leak_free_lexical_infra_features(
+    df: pd.DataFrame,
+    train_indices: np.ndarray,
+    svd_dim: int = 32,
+    max_features: int = 10000,
+    seed: int = 42,
+    include_1hop_infra: bool = True,
+) -> Tuple[np.ndarray, Dict[str, Any]]:
+    """
+    Fits Char 2-5 TF-IDF + TruncatedSVD strictly on `train_indices` (zero val/test leakage),
+    optionally concatenates 10 flattened 1-hop infrastructure attributes, and standardizes
+    strictly using training mean/std.
+    Returns `(features_float32, artifact_dict)`.
+    """
+    from sklearn.decomposition import TruncatedSVD
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    domains = df["domain"].astype(str).tolist() if "domain" in df.columns else [""] * len(df)
+    n_total = len(domains)
+    train_idx_arr = np.asarray(train_indices, dtype=int)
+    train_domains = [domains[i] for i in train_idx_arr]
+
+    min_df = 5 if len(train_domains) >= 500 else 1
+    vec = TfidfVectorizer(
+        analyzer="char",
+        ngram_range=(2, 5),
+        min_df=min_df,
+        max_features=max_features,
+        dtype=np.float32,
+    )
+    X_svd = np.zeros((n_total, svd_dim), dtype=np.float32)
+    svd = None
+    try:
+        X_tr_tfidf = vec.fit_transform(train_domains)
+        n_vocab = X_tr_tfidf.shape[1]
+        eff_k = min(svd_dim, max(1, n_vocab - 1), max(1, len(train_domains) - 1))
+        if n_vocab >= 2 and eff_k >= 1:
+            svd = TruncatedSVD(n_components=eff_k, random_state=seed)
+            svd.fit(X_tr_tfidf)
+            X_all_tfidf = vec.transform(domains)
+            X_proj = svd.transform(X_all_tfidf).astype(np.float32)
+            X_svd[:, :eff_k] = X_proj
+    except ValueError:
+        vec = None
+        svd = None
+
+    if include_1hop_infra:
+        X_1hop = extract_1hop_infra_features_for_tabular(df)
+        X_raw = np.hstack([X_svd, X_1hop]).astype(np.float32)
+    else:
+        X_raw = X_svd
+
+    tr_slice = X_raw[train_idx_arr]
+    mean = tr_slice.mean(axis=0).astype(np.float32) if len(tr_slice) > 0 else np.zeros(X_raw.shape[1], dtype=np.float32)
+    std = tr_slice.std(axis=0).astype(np.float32) if len(tr_slice) > 0 else np.ones(X_raw.shape[1], dtype=np.float32)
+    std[std < 1e-6] = 1.0
+    X_norm = ((X_raw - mean) / std).astype(np.float32)
+
+    artifact = {
+        "vectorizer": vec,
+        "svd": svd,
+        "svd_dim": int(svd_dim),
+        "include_1hop_infra": bool(include_1hop_infra),
+        "mean": mean,
+        "std": std,
+        "output_dim": int(X_norm.shape[1]),
+    }
+    return X_norm, artifact
+
+
+def transform_lexical_infra_features(df: pd.DataFrame, artifact: Dict[str, Any]) -> np.ndarray:
+    """Applies a previously train-fitted TF-IDF+SVD + 1-hop feature artifact to `df`."""
+    domains = df["domain"].astype(str).tolist() if "domain" in df.columns else [""] * len(df)
+    svd_dim = int(artifact["svd_dim"])
+    X_svd = np.zeros((len(domains), svd_dim), dtype=np.float32)
+    vec = artifact.get("vectorizer")
+    svd = artifact.get("svd")
+    if vec is not None and svd is not None:
+        X_proj = svd.transform(vec.transform(domains)).astype(np.float32)
+        X_svd[:, : X_proj.shape[1]] = X_proj
+    if artifact.get("include_1hop_infra", True):
+        X_1hop = extract_1hop_infra_features_for_tabular(df)
+        X_raw = np.hstack([X_svd, X_1hop]).astype(np.float32)
+    else:
+        X_raw = X_svd
+    mean = artifact["mean"]
+    std = artifact["std"]
+    return ((X_raw - mean) / std).astype(np.float32)

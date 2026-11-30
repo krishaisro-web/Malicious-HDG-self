@@ -54,6 +54,7 @@ from src.hdg.config import (
     should_skip_run,
     save_run_result
 )
+from src.hdg.data.features import build_leak_free_lexical_infra_features
 from src.hdg.data.graph import apply_split_scaling, load_aligned_graph_cohort
 from src.hdg.metrics import multi_seed_paired_comparisons
 from src.hdg.data.splits import (
@@ -193,7 +194,13 @@ def main() -> None:
                 cfg,
                 stage=f"gnn_{var}_{args.split_type}",
                 input_files=input_artifacts,
-                extra_dict={"seed": s, "variant": var, "split_type": args.split_type, "device": str(device)}
+                extra_dict={
+                    "seed": s,
+                    "variant": var,
+                    "split_type": args.split_type,
+                    "temporal_axis": args.temporal_axis if args.split_type == "time" else None,
+                    "device": str(device),
+                }
             )
 
             if should_skip_run(paths.results_dir, run_name, force=args.force, expected_fingerprint=exp_fp):
@@ -382,9 +389,26 @@ def main() -> None:
             use_char_cnn = bool(m_cfg.get("use_char_cnn", False) and has_cb)
             char_cnn_dim = int(m_cfg.get("char_cnn_dim", 16))
             use_comp_gate = bool(m_cfg.get("use_completeness_gate", False))
+            use_raw_skip = bool(m_cfg.get("use_raw_skip", False))
             use_gated_agg = bool(var_cfg.get("use_gated_agg", True))
-            use_grl_flag = bool(tr_cfg.get("use_grl", False)) and is_time_split
+            is_source_shift = bool(is_time_split and args.temporal_axis != "t_reg")
+            use_grl_flag = bool(tr_cfg.get("use_grl", False)) and is_source_shift
             num_envs = 2 if use_grl_flag else 0
+
+            lex_dim = 0
+            lex_artifact = None
+            if bool(m_cfg.get("use_tfidf_lex", False)):
+                svd_dim = int(m_cfg.get("tfidf_svd_dim", 32))
+                lex_np, lex_artifact = build_leak_free_lexical_infra_features(
+                    df=df,
+                    train_indices=splits.train_indices,
+                    svd_dim=svd_dim,
+                    seed=s,
+                    include_1hop_infra=True,
+                )
+                lex_tensor = torch.from_numpy(lex_np)
+                scaled_data[p_nt].lex_x = lex_tensor
+                lex_dim = int(lex_np.shape[1])
 
             model = HeteroGNN(
                 metadata=scaled_data.metadata(),
@@ -400,11 +424,19 @@ def main() -> None:
                 use_char_cnn=use_char_cnn,
                 char_cnn_dim=char_cnn_dim,
                 use_completeness_gate=use_comp_gate,
+                use_raw_skip=use_raw_skip,
+                lex_dim=lex_dim,
                 num_envs=num_envs,
             )
 
             ckpt_path = ckpt_dir / f"{run_name}.pt"
             log_path = logs_dir / f"{run_name}.jsonl"
+            if lex_artifact is not None:
+                import pickle
+                lex_pkl_path = ckpt_dir / f"{run_name}_lex.pkl"
+                lex_pkl_path.parent.mkdir(parents=True, exist_ok=True)
+                with open(lex_pkl_path, "wb") as f_lex:
+                    pickle.dump(lex_artifact, f_lex)
 
             split_meta_payload = dict(temp_meta)
             if args.split_type == "group":
@@ -427,6 +459,9 @@ def main() -> None:
                     mask_future_domains=False,
                     mask_disjoint_groups=False
                 )
+                if lex_dim > 0 and hasattr(scaled_data[p_nt], "lex_x"):
+                    ev_nt = "fqdn" if "fqdn" in eval_data.node_types else "domain"
+                    eval_data[ev_nt].lex_x = scaled_data[p_nt].lex_x
 
             # 4. Train & Evaluate
             test_eval, y_test, y_probs, _ = train_eval_gnn(
@@ -454,10 +489,10 @@ def main() -> None:
                 use_coral=bool(tr_cfg.get("use_coral", False)) and is_time_split,
                 coral_weight=float(tr_cfg.get("coral_weight", 0.1)),
                 coral_max_samples=int(tr_cfg.get("coral_max_samples", 8192)),
-                use_group_dro=bool(tr_cfg.get("use_group_dro", False)) and is_time_split,
+                use_group_dro=bool(tr_cfg.get("use_group_dro", False)) and is_source_shift,
                 dro_eta=float(tr_cfg.get("dro_eta", 0.05)),
-                drop_drift_shortcuts=bool(tr_cfg.get("drop_drift_shortcuts_on_shift", False)) and is_time_split,
-                co_primary_cross_source=bool(tr_cfg.get("co_primary_cross_source", False)) and is_time_split,
+                drop_drift_shortcuts=bool(tr_cfg.get("drop_drift_shortcuts_on_shift", False)) and is_source_shift,
+                co_primary_cross_source=bool(tr_cfg.get("co_primary_cross_source", False)) and is_source_shift,
                 loss_type=str(args.loss_type or tr_cfg.get("loss_type", "ce")),
                 focal_alpha=float(tr_cfg.get("focal_alpha", 0.75)),
                 focal_gamma=float(tr_cfg.get("focal_gamma", 2.0)),
@@ -465,6 +500,10 @@ def main() -> None:
                 threshold_criterion=str(args.threshold_criterion or tr_cfg.get("threshold_criterion", "f1")),
                 max_validation_fpr=float(tr_cfg.get("max_validation_fpr", 0.015)),
                 use_temperature_scaling=bool(tr_cfg.get("use_temperature_scaling", False)),
+                pauc_aux_weight=float(tr_cfg.get("pauc_aux_weight", 0.0)),
+                pauc_k_fraction=float(tr_cfg.get("pauc_k_fraction", 0.01)),
+                pauc_margin=float(tr_cfg.get("pauc_margin", 0.20)),
+                pauc_warmup_epochs=int(tr_cfg.get("pauc_warmup_epochs", 15)),
             )
 
             if asn_fallback_meta:

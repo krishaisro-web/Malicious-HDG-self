@@ -49,23 +49,24 @@ class GradientReversalFn(torch.autograd.Function):
 
 class CharCNNBranch(nn.Module):
     """
-    Compact 1D Convolutional Subword Encoder over TLD-stripped ASCII byte tensors `[N, 64]`.
-    Total embedding output dim = `out_dim` (default 16). Memory across 931k domains: ~59.6 MB uint8.
+    Multi-scale 1D Convolutional Subword Encoder over TLD-stripped ASCII byte tensors `[N, 64]`.
+    Captures 2-5 character n-gram motifs (matching TF-IDF char n-gram spans) with LayerNorm.
     """
 
-    def __init__(self, vocab_size: int = 128, emb_dim: int = 8, num_channels: int = 8, out_dim: int = 16):
+    def __init__(self, vocab_size: int = 128, emb_dim: int = 16, num_channels: int = 24, out_dim: int = 32):
         super().__init__()
         self.embedding = nn.Embedding(vocab_size, emb_dim, padding_idx=0)
         self.convs = nn.ModuleList([
             nn.Conv1d(emb_dim, num_channels, kernel_size=k, padding=k // 2)
-            for k in (3, 4, 5)
+            for k in (2, 3, 4, 5)
         ])
-        self.proj = nn.Linear(num_channels * 3, out_dim)
+        self.proj = nn.Linear(num_channels * 4, out_dim)
+        self.norm = nn.LayerNorm(out_dim)
 
     def forward(self, char_bytes: torch.Tensor) -> torch.Tensor:
         x = self.embedding(char_bytes.long().clamp(0, 127)).transpose(1, 2)  # [N, emb_dim, L]
         pooled = [F.relu(conv(x)).amax(dim=-1) for conv in self.convs]
-        return F.relu(self.proj(torch.cat(pooled, dim=-1)))
+        return F.relu(self.norm(self.proj(torch.cat(pooled, dim=-1))))
 
 
 class GatedSAGEConvLayer(nn.Module):
@@ -276,6 +277,8 @@ class HeteroGNN(nn.Module):
         use_char_cnn: bool = False,
         char_cnn_dim: int = 16,
         use_completeness_gate: bool = False,
+        use_raw_skip: bool = False,
+        lex_dim: int = 0,
         num_envs: int = 0,
     ):
         super().__init__()
@@ -294,6 +297,8 @@ class HeteroGNN(nn.Module):
         self.use_char_cnn = use_char_cnn
         self.char_cnn_dim = char_cnn_dim
         self.use_completeness_gate = use_completeness_gate
+        self.use_raw_skip = use_raw_skip
+        self.lex_dim = int(lex_dim)
         self.num_envs = num_envs
 
         node_types, edge_types = metadata
@@ -312,6 +317,19 @@ class HeteroGNN(nn.Module):
         else:
             self.char_cnn = None
             self.char_fuse = None
+
+        # Optional train-fit lexical TF-IDF SVD + 1-hop structural branch
+        if self.lex_dim > 0:
+            lex_proj_dim = max(16, hidden_dim // 2)
+            self.lex_proj = nn.Sequential(
+                nn.Linear(self.lex_dim, lex_proj_dim),
+                nn.LayerNorm(lex_proj_dim),
+                nn.SiLU(),
+            )
+            self.lex_fuse = nn.Linear(hidden_dim + lex_proj_dim, hidden_dim)
+        else:
+            self.lex_proj = None
+            self.lex_fuse = None
 
         # 2. Graph convolution layers
         self.convs = nn.ModuleList()
@@ -350,13 +368,29 @@ class HeteroGNN(nn.Module):
         else:
             raise ValueError(f"Unknown GNN variant: '{variant}'. Supported: 'sage', 'attn', 'sage_guard'.")
 
-        # 3. Domain classification head (with optional neighborhood-completeness gate)
+        # 3. Domain classification head (with optional neighborhood-completeness gate & raw+lexical skip)
         if self.use_completeness_gate:
             self.completeness_gate = nn.Linear(hidden_dim + 4, hidden_dim)
             cls_in_dim = hidden_dim + 4
         else:
             self.completeness_gate = None
             cls_in_dim = hidden_dim
+
+        if self.use_raw_skip:
+            raw_dom_dim = (
+                in_channels_dict.get(self.target_node_type, 1)
+                + (char_cnn_dim if self.use_char_cnn else 0)
+                + self.lex_dim
+            )
+            skip_dim = max(16, hidden_dim // 2)
+            self.raw_skip = nn.Sequential(
+                nn.Linear(raw_dom_dim, skip_dim),
+                nn.LayerNorm(skip_dim),
+                nn.SiLU(),
+            )
+            cls_in_dim += skip_dim
+        else:
+            self.raw_skip = None
 
         self.classifier = nn.Sequential(
             nn.Linear(cls_in_dim, out_dim),
@@ -438,8 +472,9 @@ class HeteroGNN(nn.Module):
         edge_index_dict: Dict[Tuple[str, str, str], torch.Tensor],
         edge_weight_dict: Optional[Dict[Tuple[str, str, str], torch.Tensor]] = None,
         char_bytes: Optional[torch.Tensor] = None,
+        lex_x: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Runs input projections, CharCNN fusion, GNN layers, and returns `(fused_emb, raw_domain_emb, penult_emb)`."""
+        """Runs input projections, CharCNN/lex fusion, GNN layers, and returns `(fused_emb, raw_domain_emb, penult_emb)`."""
         t_nt = self.target_node_type if self.target_node_type in x_dict else ("fqdn" if "fqdn" in x_dict else "domain")
         h_dict: Dict[str, torch.Tensor] = {}
         for nt, x in x_dict.items():
@@ -448,13 +483,26 @@ class HeteroGNN(nn.Module):
             else:
                 h_dict[nt] = x
 
+        c_emb_saved: Optional[torch.Tensor] = None
         if self.use_char_cnn and self.char_cnn is not None and self.char_fuse is not None:
             h_dom = h_dict[t_nt]
             if char_bytes is not None:
                 c_emb = self.char_cnn(char_bytes.to(h_dom.device))
             else:
                 c_emb = torch.zeros((h_dom.shape[0], self.char_cnn_dim), dtype=h_dom.dtype, device=h_dom.device)
+            c_emb_saved = c_emb
             h_dict[t_nt] = F.relu(self.char_fuse(torch.cat([h_dom, c_emb], dim=-1)))
+
+        lex_x_saved: Optional[torch.Tensor] = None
+        if self.lex_dim > 0 and self.lex_proj is not None and self.lex_fuse is not None:
+            h_dom = h_dict[t_nt]
+            if lex_x is not None:
+                lx = lex_x.to(device=h_dom.device, dtype=h_dom.dtype)
+            else:
+                lx = torch.zeros((h_dom.shape[0], self.lex_dim), dtype=h_dom.dtype, device=h_dom.device)
+            lex_x_saved = lx
+            l_emb = self.lex_proj(lx)
+            h_dict[t_nt] = F.relu(self.lex_fuse(torch.cat([h_dom, l_emb], dim=-1)))
 
         h_dom_0 = h_dict[t_nt]
 
@@ -491,6 +539,15 @@ class HeteroGNN(nn.Module):
         else:
             cls_in = domain_emb
 
+        if self.use_raw_skip and self.raw_skip is not None:
+            raw_parts = [x_dict[t_nt]]
+            if self.use_char_cnn and c_emb_saved is not None:
+                raw_parts.append(c_emb_saved)
+            if self.lex_dim > 0 and lex_x_saved is not None:
+                raw_parts.append(lex_x_saved)
+            raw_feat = self.raw_skip(torch.cat(raw_parts, dim=-1))
+            cls_in = torch.cat([cls_in, raw_feat], dim=-1)
+
         h_penult = F.relu(self.classifier[0](cls_in))
         return h_penult, domain_emb, cls_in
 
@@ -500,6 +557,7 @@ class HeteroGNN(nn.Module):
         edge_index_dict: Dict[Tuple[str, str, str], torch.Tensor],
         edge_weight_dict: Optional[Dict[Tuple[str, str, str], torch.Tensor]] = None,
         char_bytes: Optional[torch.Tensor] = None,
+        lex_x: Optional[torch.Tensor] = None,
         grl_lambda: float = 0.0,
     ) -> Tuple[torch.Tensor, torch.Tensor, Optional[torch.Tensor]]:
         """
@@ -510,6 +568,7 @@ class HeteroGNN(nn.Module):
             edge_index_dict=edge_index_dict,
             edge_weight_dict=edge_weight_dict,
             char_bytes=char_bytes,
+            lex_x=lex_x,
         )
         h_drop = self.classifier[2](h_penult)
         logits = self.classifier[3](h_drop)
@@ -527,6 +586,7 @@ class HeteroGNN(nn.Module):
         edge_index_dict: Dict[Tuple[str, str, str], torch.Tensor],
         edge_weight_dict: Optional[Dict[Tuple[str, str, str], torch.Tensor]] = None,
         char_bytes: Optional[torch.Tensor] = None,
+        lex_x: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """Returns `(logits, penultimate_emb)` where `penultimate_emb` has shape `[N, out_dim]` (RFC-002 Stacker)."""
         h_penult, _, _ = self._encode_nodes_and_fuse(
@@ -534,6 +594,7 @@ class HeteroGNN(nn.Module):
             edge_index_dict=edge_index_dict,
             edge_weight_dict=edge_weight_dict,
             char_bytes=char_bytes,
+            lex_x=lex_x,
         )
         logits = self.classifier[3](self.classifier[2](h_penult))
         return logits, h_penult
@@ -544,6 +605,7 @@ class HeteroGNN(nn.Module):
         edge_index_dict: Dict[Tuple[str, str, str], torch.Tensor],
         edge_weight_dict: Optional[Dict[Tuple[str, str, str], torch.Tensor]] = None,
         char_bytes: Optional[torch.Tensor] = None,
+        lex_x: Optional[torch.Tensor] = None,
     ) -> torch.Tensor:
         """
         Forward pass through heterogeneous network.
@@ -554,6 +616,7 @@ class HeteroGNN(nn.Module):
             edge_index_dict=edge_index_dict,
             edge_weight_dict=edge_weight_dict,
             char_bytes=char_bytes,
+            lex_x=lex_x,
             grl_lambda=0.0,
         )
         return logits
@@ -573,6 +636,8 @@ class HeteroGNN(nn.Module):
             "use_char_cnn": self.use_char_cnn,
             "char_cnn_dim": self.char_cnn_dim,
             "use_completeness_gate": self.use_completeness_gate,
+            "use_raw_skip": self.use_raw_skip,
+            "lex_dim": self.lex_dim,
             "num_envs": self.num_envs,
             "target_node_type": self.target_node_type,
         }

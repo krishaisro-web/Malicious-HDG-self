@@ -355,3 +355,58 @@ def test_drift_audit_treg_split_and_1hop_tabular(tmp_path: Path) -> None:
     treg_splits = registration_birth_cohort_split(df_treg, train_cutoff_year=2022, min_per_class=4, seed=42)
     treg_splits.assert_disjoint()
     assert len(treg_splits.train_indices) > 0 and len(treg_splits.test_indices) > 0
+
+
+def test_hetero_gnn_raw_skip_and_multiscale_char_cnn() -> None:
+    from torch_geometric.data import HeteroData
+    from src.hdg.data.features import build_leak_free_lexical_infra_features, transform_lexical_infra_features
+
+    df_lex = pd.DataFrame({
+        "domain": [f"host{i}-test.com" if i < 6 else f"bad99{i}x.xyz" for i in range(10)],
+        "asns": [[13335] for _ in range(10)],
+        "ip_records": [[{"ip": "1.1.1.1", "asn_org": "Cloudflare", "country_code": "US", "prefix_len": 24}] for _ in range(10)],
+        "nameservers": [["ns1.cloudflare.com"] for _ in range(10)],
+        "cert_org": ["Let's Encrypt" for _ in range(10)],
+    })
+    train_idx = np.array([0, 1, 2, 6, 7, 8])
+    lex_np, lex_art = build_leak_free_lexical_infra_features(df_lex, train_idx, svd_dim=8, seed=42)
+    assert lex_np.shape == (10, 18)
+    lex_tx = transform_lexical_infra_features(df_lex, lex_art)
+    assert np.allclose(lex_np, lex_tx, atol=1e-5)
+
+    data = HeteroData()
+    data["fqdn"].x = torch.randn(10, 22)
+    data["fqdn"].char_bytes = torch.randint(0, 128, (10, 64), dtype=torch.uint8)
+    data["fqdn"].lex_x = torch.from_numpy(lex_np)
+    data["ip"].x = torch.randn(4, 10)
+    data[("fqdn", "resolves_to", "ip")].edge_index = torch.tensor([[0, 1, 2], [0, 1, 2]], dtype=torch.long)
+    data[("ip", "rev_resolves_to", "fqdn")].edge_index = torch.tensor([[0, 1, 2], [0, 1, 2]], dtype=torch.long)
+
+    in_channels = {nt: data[nt].x.shape[1] for nt in data.node_types}
+    model = HeteroGNN(
+        metadata=data.metadata(),
+        in_channels_dict=in_channels,
+        hidden_dim=128,
+        out_dim=64,
+        variant="sage",
+        use_char_cnn=True,
+        char_cnn_dim=32,
+        use_completeness_gate=True,
+        use_raw_skip=True,
+        lex_dim=18,
+    )
+    logits, penult = model.get_penultimate_embeddings(
+        data.x_dict,
+        data.edge_index_dict,
+        char_bytes=data["fqdn"].char_bytes,
+        lex_x=data["fqdn"].lex_x,
+    )
+    assert logits.shape == (10, 2)
+    assert penult.shape == (10, 64)
+    # Also verify graceful zero-padding when lex_x=None
+    out_no_lex = model(data.x_dict, data.edge_index_dict, char_bytes=data["fqdn"].char_bytes, lex_x=None)
+    assert out_no_lex.shape == (10, 2)
+    cfg_dict = model.get_model_config()
+    assert cfg_dict["use_raw_skip"] is True
+    assert cfg_dict["char_cnn_dim"] == 32
+    assert cfg_dict["lex_dim"] == 18

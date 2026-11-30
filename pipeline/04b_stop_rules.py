@@ -22,14 +22,16 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 import torch
+import numpy as np
 
 from src.hdg.config import load_config, get_resolved_paths, init_thread_pool
-from src.hdg.data.features import get_primary_domain_node_type
+from src.hdg.data.features import get_primary_domain_node_type, transform_lexical_infra_features
 from src.hdg.data.graph import apply_split_scaling, load_aligned_graph_cohort
 from src.hdg.data.splits import random_stratified_split, stratified_apex_cluster_split
 from src.hdg.device import resolve_device, setup_shared_gpu_environment
 from src.hdg.metrics import apply_temperature_scaling, fit_temperature_scaling
 from src.hdg.models.hetero_gnn import HeteroGNN
+from src.hdg.training.baselines import extract_1hop_infra_features_for_tabular
 from src.hdg.training.stacker import EmbeddingXGBStacker, evaluate_stacker_against_stop_rule
 from src.hdg.training.train import fine_tune_pauc_gnn
 
@@ -152,22 +154,35 @@ def main() -> None:
         use_char_cnn=bool(m_cfg.get("use_char_cnn", False)),
         char_cnn_dim=int(m_cfg.get("char_cnn_dim", 16)),
         use_completeness_gate=bool(m_cfg.get("use_completeness_gate", False)),
+        use_raw_skip=bool(m_cfg.get("use_raw_skip", False)),
+        lex_dim=int(m_cfg.get("lex_dim", 0)),
         num_envs=int(m_cfg.get("num_envs", 0)),
     )
     state_dict = ckpt_obj.get("model_state_dict", ckpt_obj)
     base_model.load_state_dict(state_dict)
     base_model = base_model.to(device)
-    scaled_dev = scaled_data.to(device)
 
-    p_nt = get_primary_domain_node_type(scaled_dev)
+    p_nt = get_primary_domain_node_type(scaled_data)
+    lex_dim_cfg = int(m_cfg.get("lex_dim", 0))
+    lex_pkl = ckpt_path.parent / f"{ckpt_path.stem}_lex.pkl"
+    if lex_dim_cfg > 0 and lex_pkl.exists():
+        import pickle
+        with open(lex_pkl, "rb") as f_lex:
+            lex_art = pickle.load(f_lex)
+        scaled_data[p_nt].lex_x = torch.from_numpy(transform_lexical_infra_features(df, lex_art))
+
+    scaled_dev = scaled_data.to(device)
     ew_dict = {
         et: scaled_dev[et].edge_weight
         for et in scaled_dev.edge_types
         if hasattr(scaled_dev[et], "edge_weight") and scaled_dev[et].edge_weight is not None
     } or None
     char_bytes = getattr(scaled_dev[p_nt], "char_bytes", None)
+    lex_x = getattr(scaled_dev[p_nt], "lex_x", None)
     y_all = scaled_dev[p_nt].y.cpu().numpy().astype(int)
     dom_x = scaled_dev[p_nt].x.cpu().numpy()
+    infra_1hop = extract_1hop_infra_features_for_tabular(df)
+    stacker_x = np.hstack([dom_x, infra_1hop]).astype(np.float32)
 
     base_model.eval()
     with torch.no_grad():
@@ -176,6 +191,7 @@ def main() -> None:
             scaled_dev.edge_index_dict,
             edge_weight_dict=ew_dict,
             char_bytes=char_bytes,
+            lex_x=lex_x,
         )
         base_logits_np = base_logits.cpu().numpy()
         emb_np = penult_emb.cpu().numpy()
@@ -188,17 +204,17 @@ def main() -> None:
     base_val_probs = apply_temperature_scaling(base_logits_np[splits.val_indices], temperature=temp)
     base_test_probs = apply_temperature_scaling(base_logits_np[splits.test_indices], temperature=temp)
 
-    # 1. Hybrid Representation Stacker: [z_i || x_i] -> XGBoost
+    # 1. Hybrid Representation Stacker: [z_i || x_i || 1hop_infra_i] -> XGBoost
     stacker = EmbeddingXGBStacker(
-        max_depth=4,
+        max_depth=6,
         subsample=0.8,
-        n_estimators=100,
+        n_estimators=150,
         learning_rate=0.1,
         random_state=seed,
     )
     fit_meta = stacker.fit(
         embeddings=emb_np,
-        domain_features=dom_x,
+        domain_features=stacker_x,
         y_all=y_all,
         train_indices=splits.train_indices,
         val_indices=splits.val_indices,
@@ -207,11 +223,25 @@ def main() -> None:
     )
     stack_metrics, stack_val_probs, stack_test_probs = stacker.evaluate(
         embeddings=emb_np,
-        domain_features=dom_x,
+        domain_features=stacker_x,
         y_all=y_all,
         val_indices=splits.val_indices,
         test_indices=splits.test_indices,
     )
+    import pickle
+    stacker_ckpt_path = paths.checkpoints_dir / f"stacker_{args.split_type}_seed_{seed}.pkl"
+    stacker_ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(stacker_ckpt_path, "wb") as f_stk:
+        pickle.dump(
+            {
+                "stacker": stacker,
+                "base_checkpoint": str(ckpt_path),
+                "split_type": args.split_type,
+                "seed": seed,
+                "includes_1hop_infra": True,
+            },
+            f_stk,
+        )
     stacker_stop = evaluate_stacker_against_stop_rule(
         y_test=y_test,
         sage_probs=base_test_probs,

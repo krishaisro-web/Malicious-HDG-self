@@ -18,11 +18,7 @@ import xgboost as xgb
 from src.hdg.models.hetero_gnn import HeteroGNN
 from src.hdg.data.graph import extract_domain_features_vectorized
 from src.hdg.data.features import (
-    _CLOUD_CDN_KW,
-    _FREE_AUTO_CA_KW,
-    _HOSTING_VPS_KW,
-    _MAJOR_DNS_CDN_KW,
-    _PAID_EV_CA_KW,
+    extract_1hop_infra_features_for_tabular,
     get_feature_indices,
 )
 from src.hdg.metrics import (
@@ -32,82 +28,6 @@ from src.hdg.metrics import (
 )
 from src.hdg.data.splits import DataSplits
 from src.hdg.training.train import train_eval_gnn
-
-
-def extract_1hop_infra_features_for_tabular(df: pd.DataFrame) -> np.ndarray:
-    """
-    Extracts 10 flattened 1-hop infrastructure summary features per domain (zero label leakage)
-    for fair tabular XGBoost comparison (RFC-003 Section 2.4, Objective O3).
-    """
-    n = len(df)
-    if n == 0:
-        return np.empty((0, 10), dtype=np.float32)
-
-    mat = np.zeros((n, 10), dtype=np.float32)
-    col_asns = df["asns"].tolist() if "asns" in df.columns else [None] * n
-    col_ip_recs = df["ip_records"].tolist() if "ip_records" in df.columns else [None] * n
-    col_ns = df["nameservers"].tolist() if "nameservers" in df.columns else [None] * n
-    col_cert_org = df["cert_org"].tolist() if "cert_org" in df.columns else [None] * n
-    col_cert_self = df["cert_is_self_signed"].tolist() if "cert_is_self_signed" in df.columns else [False] * n
-    col_reg_w = df["reg_has_whois"].tolist() if "reg_has_whois" in df.columns else [False] * n
-    col_reg_e = df["reg_has_email"].tolist() if "reg_has_email" in df.columns else [False] * n
-    col_reg_u = df["reg_has_url"].tolist() if "reg_has_url" in df.columns else [False] * n
-    col_reg_t = df["reg_has_tel"].tolist() if "reg_has_tel" in df.columns else [False] * n
-
-    for i in range(n):
-        asns_i = col_asns[i]
-        asn_cnt = float(len(asns_i)) if isinstance(asns_i, (list, np.ndarray)) else 0.0
-
-        ip_recs = col_ip_recs[i]
-        cloud_hits = 0
-        host_hits = 0
-        geo_miss = 0
-        plen_sum = 0.0
-        plen_cnt = 0
-        rec_cnt = 0
-        if isinstance(ip_recs, (list, np.ndarray)):
-            for r in ip_recs:
-                if not isinstance(r, dict):
-                    continue
-                rec_cnt += 1
-                org_s = str(r.get("asn_org") or "").lower()
-                if any(k in org_s for k in _CLOUD_CDN_KW):
-                    cloud_hits += 1
-                if any(k in org_s for k in _HOSTING_VPS_KW):
-                    host_hits += 1
-                if not (r.get("country_code") or r.get("country")):
-                    geo_miss += 1
-                if r.get("prefix_len") is not None:
-                    plen_sum += float(r["prefix_len"]) / 32.0
-                    plen_cnt += 1
-
-        ns_list = col_ns[i]
-        ns_major_share = 0.0
-        if isinstance(ns_list, (list, np.ndarray)) and len(ns_list) > 0:
-            maj = sum(1 for ns in ns_list if any(k in str(ns).lower() for k in _MAJOR_DNS_CDN_KW))
-            ns_major_share = float(maj / len(ns_list))
-
-        c_org = str(col_cert_org[i] or "").lower()
-        c_free = 1.0 if any(k in c_org for k in _FREE_AUTO_CA_KW) else 0.0
-        c_paid = 1.0 if any(k in c_org for k in _PAID_EV_CA_KW) else 0.0
-        c_self = 1.0 if bool(col_cert_self[i]) else 0.0
-        reg_comp = float(
-            int(bool(col_reg_w[i])) + int(bool(col_reg_e[i])) + int(bool(col_reg_u[i])) + int(bool(col_reg_t[i]))
-        ) / 4.0
-
-        mat[i] = [
-            np.log1p(asn_cnt),
-            float(cloud_hits / max(1, rec_cnt)),
-            float(host_hits / max(1, rec_cnt)),
-            float(geo_miss / max(1, rec_cnt)) if rec_cnt > 0 else 1.0,
-            float(plen_sum / max(1, plen_cnt)),
-            c_free,
-            c_paid,
-            c_self,
-            reg_comp,
-            ns_major_share,
-        ]
-    return mat
 
 
 def run_tfidf_lexical_baseline(

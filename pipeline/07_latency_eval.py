@@ -241,6 +241,8 @@ def main() -> None:
                 use_char_cnn=bool(ckpt_cfg.get("use_char_cnn", False)),
                 char_cnn_dim=int(ckpt_cfg.get("char_cnn_dim", 16)),
                 use_completeness_gate=bool(ckpt_cfg.get("use_completeness_gate", False)),
+                use_raw_skip=bool(ckpt_cfg.get("use_raw_skip", False)),
+                lex_dim=int(ckpt_cfg.get("lex_dim", 0)),
                 num_envs=int(ckpt_cfg.get("num_envs", 0)),
             )
             cand_model.load_state_dict(state_dict)

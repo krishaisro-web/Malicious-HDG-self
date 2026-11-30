@@ -64,6 +64,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=str, default=None, help="Path to trained model checkpoint .pt")
     parser.add_argument("--target-fpr", type=float, default=0.001, help="Operating target FPR (default: 0.001 = 0.1%%)")
     parser.add_argument("--out-dir", type=str, default=None, help="Directory to save output files and RPZ")
+    parser.add_argument("--use-stacker", action="store_true", help="Use saved EmbeddingXGBStacker if available for calibrated low-FPR RPZ emission")
     parser.add_argument("--force", action="store_true", help="Force rerun even if results exist")
     args = parser.parse_args()
 
@@ -239,6 +240,8 @@ def main() -> None:
                 use_char_cnn=bool(ckpt_cfg.get("use_char_cnn", False)),
                 char_cnn_dim=int(ckpt_cfg.get("char_cnn_dim", 16)),
                 use_completeness_gate=bool(ckpt_cfg.get("use_completeness_gate", False)),
+                use_raw_skip=bool(ckpt_cfg.get("use_raw_skip", False)),
+                lex_dim=int(ckpt_cfg.get("lex_dim", 0)),
                 num_envs=int(ckpt_cfg.get("num_envs", 0)),
             )
             cand_model.load_state_dict(state_dict)
@@ -459,12 +462,41 @@ def main() -> None:
 
     model.eval()
     ckpt_temp = float(ckpt_obj.get("temperature", 1.0)) if isinstance(ckpt_obj, dict) else 1.0
+    lex_dim_cfg = int(ckpt_cfg.get("lex_dim", 0)) if isinstance(ckpt_cfg, dict) else 0
+    lex_pkl = resolved_ckpt_path.parent / f"{resolved_ckpt_path.stem}_lex.pkl"
+    lex_rpz = None
+    if lex_dim_cfg > 0 and lex_pkl.exists():
+        import pickle
+        from src.hdg.data.features import transform_lexical_infra_features
+        with open(lex_pkl, "rb") as f_lex:
+            lex_art = pickle.load(f_lex)
+        lex_rpz = torch.from_numpy(transform_lexical_infra_features(df, lex_art))
+
+    stacker_pkl = resolved_ckpt_path.parent / f"stacker_{ckpt_split_type}_seed_{ckpt_seed}.pkl"
+    use_stacker_active = bool(args.use_stacker and stacker_pkl.exists())
     with torch.no_grad():
         ew_rpz = {et: scaled_data[et].edge_weight for et in scaled_data.edge_types if hasattr(scaled_data[et], "edge_weight") and scaled_data[et].edge_weight is not None} or None
         cb_rpz = getattr(scaled_data[primary_nt], "char_bytes", None)
-        out = model(scaled_data.x_dict, scaled_data.edge_index_dict, edge_weight_dict=ew_rpz, char_bytes=cb_rpz)
-        all_probs = F.softmax(out / max(ckpt_temp, 1e-3), dim=-1)[:, 1].cpu().numpy()
-        del out, scaled_data  # Free intermediate tensors and graph inputs from memory
+        if use_stacker_active:
+            import pickle
+            with open(stacker_pkl, "rb") as f_stk:
+                stk_payload = pickle.load(f_stk)
+            stacker_obj = stk_payload["stacker"]
+            _, penult_emb = model.get_penultimate_embeddings(
+                scaled_data.x_dict, scaled_data.edge_index_dict, edge_weight_dict=ew_rpz, char_bytes=cb_rpz, lex_x=lex_rpz
+            )
+            emb_np = penult_emb.cpu().numpy()
+            dom_x_np = scaled_data[primary_nt].x.cpu().numpy()
+            if stk_payload.get("includes_1hop_infra", False):
+                from src.hdg.data.features import extract_1hop_infra_features_for_tabular
+                dom_x_np = np.hstack([dom_x_np, extract_1hop_infra_features_for_tabular(df)]).astype(np.float32)
+            all_probs = stacker_obj.predict_proba(emb_np, dom_x_np)
+            print(f"[RPZ] Scoring with EmbeddingXGBStacker artifact: {stacker_pkl.name}")
+        else:
+            out = model(scaled_data.x_dict, scaled_data.edge_index_dict, edge_weight_dict=ew_rpz, char_bytes=cb_rpz, lex_x=lex_rpz)
+            all_probs = F.softmax(out / max(ckpt_temp, 1e-3), dim=-1)[:, 1].cpu().numpy()
+            del out
+        del scaled_data  # Free intermediate tensors and graph inputs from memory
 
     if np.isnan(all_probs).any() or np.isinf(all_probs).any():
         print("[BLOCKED_INVALID_PREDICTIONS] RPZ rule generation blocked: Model output probabilities contain NaN or Inf values.")

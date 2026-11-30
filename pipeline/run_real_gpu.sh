@@ -265,7 +265,9 @@ success "Stage 11 (Streaming Continual Learning) PASSED."
 # ------------------------------------------------------------------------------
 log "STAGE 12: Calibrating Certified 0.1% FPR Threshold & Emitting BIND RPZ Zone File..."
 RPZ_EXTRA_ARGS=()
-if [ -f "${CKPT_DIR}/gnn_sage_apex_cluster_seed_42.pt" ]; then
+if [ -f "${CKPT_DIR}/stacker_random_seed_42.pkl" ] && [ -f "${CKPT_DIR}/gnn_sage_random_seed_42.pt" ]; then
+    RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_random_seed_42.pt" --split-type random --use-stacker)
+elif [ -f "${CKPT_DIR}/gnn_sage_apex_cluster_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_apex_cluster_seed_42.pt" --split-type apex_cluster)
 elif [ -f "${CKPT_DIR}/gnn_attn_apex_cluster_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_apex_cluster_seed_42.pt" --split-type apex_cluster)
