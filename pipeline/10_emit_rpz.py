@@ -239,6 +239,8 @@ def main() -> None:
                 use_gated_agg=bool(ckpt_cfg.get("use_gated_agg", True)),
                 use_char_cnn=bool(ckpt_cfg.get("use_char_cnn", False)),
                 char_cnn_dim=int(ckpt_cfg.get("char_cnn_dim", 16)),
+                use_char_transformer=bool(ckpt_cfg.get("use_char_transformer", False)),
+                char_transformer_dim=int(ckpt_cfg.get("char_transformer_dim", 32)),
                 use_completeness_gate=bool(ckpt_cfg.get("use_completeness_gate", False)),
                 use_raw_skip=bool(ckpt_cfg.get("use_raw_skip", False)),
                 lex_dim=int(ckpt_cfg.get("lex_dim", 0)),
@@ -490,6 +492,16 @@ def main() -> None:
             if stk_payload.get("includes_1hop_infra", False):
                 from src.hdg.data.features import extract_1hop_infra_features_for_tabular
                 dom_x_np = np.hstack([dom_x_np, extract_1hop_infra_features_for_tabular(df)]).astype(np.float32)
+            if stk_payload.get("includes_gba", False):
+                from src.hdg.training.stacker import extract_gba_features
+                all_dom_idx = np.arange(len(df), dtype=np.int64)
+                gba_feats = extract_gba_features(
+                    scaled_data,
+                    all_dom_idx,
+                    stk_payload["gba_scores"],
+                    default_prior=float(stk_payload.get("gba_prior", 0.11)),
+                ).astype(np.float32)
+                dom_x_np = np.hstack([dom_x_np, gba_feats]).astype(np.float32)
             all_probs = stacker_obj.predict_proba(emb_np, dom_x_np)
             print(f"[RPZ] Scoring with EmbeddingXGBStacker artifact: {stacker_pkl.name}")
         else:

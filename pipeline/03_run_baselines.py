@@ -44,6 +44,11 @@ from src.hdg.training.baselines import (
     run_xgboost_baseline,
     run_single_feature_baseline,
     run_mlp_no_edges_baseline,
+    run_1d_cnn_dga_baseline,
+    run_gba_label_prop_baseline,
+    run_svd_mf_baseline,
+    run_mantis_bipartite_baseline,
+    run_hindom_metapath_baseline,
 )
 from src.hdg.config import (
     load_config,
@@ -113,7 +118,12 @@ def main() -> None:
         "xgboost_tabular_lexical",
         "single_feat_length",
         "single_feat_no_ip",
-        "mlp_no_edges"
+        "1d_cnn_dga",
+        "mlp_no_edges",
+        "gba_label_prop",
+        "svd_mf_embed",
+        "mantis_bipartite",
+        "hindom_metapath",
     ]
     results_by_model: Dict[str, List[Dict[str, Any]]] = {m: [] for m in models}
 
@@ -282,41 +292,81 @@ def main() -> None:
         results_by_model["single_feat_no_ip"].append(res_noip)
         print(f"  [Single-Feat No-IP] ROC-AUC: {res_noip['roc_auc']:.4f}, F1: {res_noip['f1']:.4f}")
 
-        # 6. Isolated Domain MLP (HeteroGNN with use_edges=False)
-        if base_graph is not None:
-            r_name = f"baseline_mlp_no_edges_seed_{s}"
-            exp_fp = compute_experiment_fingerprint(
-                cfg,
-                stage="baseline_mlp_no_edges",
-                input_files=[paths.processed_dir / "heterodata.pt"],
-                extra_dict={"seed": s}
-            )
-            need_rerun = args.force or not should_skip_run(paths.results_dir, r_name, force=args.force, expected_fingerprint=exp_fp)
-            if not need_rerun:
-                try:
-                    with open(paths.results_dir / "runs" / f"{r_name}.json", "r", encoding="utf-8") as f:
-                        res_mlp = json.load(f)
-                    if "predictions" not in res_mlp:
-                        need_rerun = True
-                except Exception:
+        # 5b. 1D-CNN DGA Detector (PPT Slide 7 Prior Work)
+        r_name = f"baseline_1d_cnn_dga_seed_{s}"
+        exp_fp = compute_experiment_fingerprint(
+            cfg,
+            stage="baseline_1d_cnn_dga",
+            input_files=pq_inputs,
+            extra_dict={"seed": s},
+        )
+        need_rerun = args.force or not should_skip_run(paths.results_dir, r_name, force=args.force, expected_fingerprint=exp_fp)
+        if not need_rerun:
+            try:
+                with open(paths.results_dir / "runs" / f"{r_name}.json", "r", encoding="utf-8") as f:
+                    res_cnn = json.load(f)
+                if "predictions" not in res_cnn:
                     need_rerun = True
+            except Exception:
+                need_rerun = True
+        if need_rerun:
+            epochs_cnn = 2 if (args.smoke or args.fixture) else 15
+            res_cnn, y_test, test_probs = run_1d_cnn_dga_baseline(df, splits, cfg, epochs=epochs_cnn, seed=s)
+            y_pred = (test_probs >= res_cnn["threshold"]).astype(int)
+            res_cnn["experiment_fingerprint"] = exp_fp
+            res_cnn["predictions"] = {
+                "y_true": y_test.tolist(),
+                "y_prob": test_probs.tolist(),
+                "y_pred": y_pred.tolist(),
+            }
+            save_run_result(paths.results_dir, r_name, res_cnn)
+        results_by_model["1d_cnn_dga"].append(res_cnn)
+        print(f"  [1D-CNN DGA] ROC-AUC: {res_cnn['roc_auc']:.4f}, F1: {res_cnn['f1']:.4f}")
 
-            if need_rerun:
-                scaled_g, _ = apply_split_scaling(base_graph, splits.train_indices)
-                epochs_mlp = 3 if (args.smoke or args.fixture) else 30
-                res_mlp, y_test, test_probs = run_mlp_no_edges_baseline(scaled_g, splits, df, cfg, epochs=epochs_mlp, seed=s)
-                del scaled_g  # Immediately release scaled graph tensor from memory
-                y_pred = (test_probs >= res_mlp["threshold"]).astype(int)
-                res_mlp["experiment_fingerprint"] = exp_fp
-                res_mlp["predictions"] = {
-                    "y_true": y_test.tolist(),
-                    "y_prob": test_probs.tolist(),
-                    "y_pred": y_pred.tolist()
-                }
-                save_run_result(paths.results_dir, r_name, res_mlp)
-
-            results_by_model["mlp_no_edges"].append(res_mlp)
-            print(f"  [Isolated Domain MLP] ROC-AUC: {res_mlp['roc_auc']:.4f}, F1: {res_mlp['f1']:.4f}")
+        # 6-10. Graph-dependent Baselines (MLP, GBA, Qin SVD-MF, MANTIS Bipartite, HinDom Metapath)
+        if base_graph is not None:
+            epochs_graph_base = 3 if (args.smoke or args.fixture) else 30
+            graph_specs = [
+                ("mlp_no_edges", "baseline_mlp_no_edges", lambda sg: run_mlp_no_edges_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
+                ("gba_label_prop", "baseline_gba_label_prop", lambda sg: run_gba_label_prop_baseline(sg, splits, df, seed=s)),
+                ("svd_mf_embed", "baseline_svd_mf_embed", lambda sg: run_svd_mf_baseline(sg, splits, df, seed=s)),
+                ("mantis_bipartite", "baseline_mantis_bipartite", lambda sg: run_mantis_bipartite_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
+                ("hindom_metapath", "baseline_hindom_metapath", lambda sg: run_hindom_metapath_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
+            ]
+            scaled_g = None
+            for m_key, stg_name, fn_run in graph_specs:
+                r_name = f"{stg_name}_seed_{s}"
+                exp_fp = compute_experiment_fingerprint(
+                    cfg,
+                    stage=stg_name,
+                    input_files=[paths.processed_dir / "heterodata.pt"],
+                    extra_dict={"seed": s},
+                )
+                need_rerun = args.force or not should_skip_run(paths.results_dir, r_name, force=args.force, expected_fingerprint=exp_fp)
+                if not need_rerun:
+                    try:
+                        with open(paths.results_dir / "runs" / f"{r_name}.json", "r", encoding="utf-8") as f:
+                            res_g = json.load(f)
+                        if "predictions" not in res_g:
+                            need_rerun = True
+                    except Exception:
+                        need_rerun = True
+                if need_rerun:
+                    if scaled_g is None:
+                        scaled_g, _ = apply_split_scaling(base_graph, splits.train_indices)
+                    res_g, y_test, test_probs = fn_run(scaled_g)
+                    y_pred = (test_probs >= res_g["threshold"]).astype(int)
+                    res_g["experiment_fingerprint"] = exp_fp
+                    res_g["predictions"] = {
+                        "y_true": y_test.tolist(),
+                        "y_prob": test_probs.tolist(),
+                        "y_pred": y_pred.tolist(),
+                    }
+                    save_run_result(paths.results_dir, r_name, res_g)
+                results_by_model[m_key].append(res_g)
+                print(f"  [{m_key}] ROC-AUC: {res_g['roc_auc']:.4f}, F1: {res_g['f1']:.4f}")
+            if scaled_g is not None:
+                del scaled_g
 
         import gc
         gc.collect()

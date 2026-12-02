@@ -32,7 +32,12 @@ from src.hdg.device import resolve_device, setup_shared_gpu_environment
 from src.hdg.metrics import apply_temperature_scaling, fit_temperature_scaling
 from src.hdg.models.hetero_gnn import HeteroGNN
 from src.hdg.training.baselines import extract_1hop_infra_features_for_tabular
-from src.hdg.training.stacker import EmbeddingXGBStacker, evaluate_stacker_against_stop_rule
+from src.hdg.training.stacker import (
+    EmbeddingXGBStacker,
+    compute_smoothed_gba_scores,
+    evaluate_stacker_against_stop_rule,
+    extract_gba_features,
+)
 from src.hdg.training.train import fine_tune_pauc_gnn
 
 
@@ -49,10 +54,12 @@ def _resolve_checkpoint(paths: Any, split_type: str, explicit_ckpt: Optional[str
         if not d.exists():
             continue
         for name in (
-            f"gnn_attn_{split_type}_seed_42.pt",
             f"gnn_sage_{split_type}_seed_42.pt",
-            "gnn_attn_random_seed_42.pt",
+            f"gnn_dom_bert_{split_type}_seed_42.pt",
+            f"gnn_attn_{split_type}_seed_42.pt",
             "gnn_sage_random_seed_42.pt",
+            "gnn_dom_bert_random_seed_42.pt",
+            "gnn_attn_random_seed_42.pt",
         ):
             cand = d / name
             if cand.exists():
@@ -78,8 +85,8 @@ def main() -> None:
 
     device = resolve_device(args.device)
     if device.type == "cuda":
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.95"))
-        min_vram = float(os.environ.get("MIN_FREE_VRAM", "10.0"))
+        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(
             dev_idx=(device.index if device.index is not None else 0),
             memory_fraction=mem_frac,
@@ -153,6 +160,8 @@ def main() -> None:
         use_gated_agg=bool(m_cfg.get("use_gated_agg", True)),
         use_char_cnn=bool(m_cfg.get("use_char_cnn", False)),
         char_cnn_dim=int(m_cfg.get("char_cnn_dim", 16)),
+        use_char_transformer=bool(m_cfg.get("use_char_transformer", False)),
+        char_transformer_dim=int(m_cfg.get("char_transformer_dim", 32)),
         use_completeness_gate=bool(m_cfg.get("use_completeness_gate", False)),
         use_raw_skip=bool(m_cfg.get("use_raw_skip", False)),
         lex_dim=int(m_cfg.get("lex_dim", 0)),
@@ -182,7 +191,16 @@ def main() -> None:
     y_all = scaled_dev[p_nt].y.cpu().numpy().astype(int)
     dom_x = scaled_dev[p_nt].x.cpu().numpy()
     infra_1hop = extract_1hop_infra_features_for_tabular(df)
-    stacker_x = np.hstack([dom_x, infra_1hop]).astype(np.float32)
+    gba_scores = compute_smoothed_gba_scores(
+        data=scaled_data,
+        train_domain_indices=splits.train_indices,
+        train_labels=y_all[splits.train_indices],
+        smoothing_a=5.0,
+    )
+    all_dom_idx = np.arange(len(df), dtype=np.int64)
+    pi_tr = float(np.mean(y_all[splits.train_indices])) if len(splits.train_indices) > 0 else 0.11
+    gba_feats = extract_gba_features(scaled_data, all_dom_idx, gba_scores, default_prior=pi_tr).astype(np.float32)
+    stacker_x = np.hstack([dom_x, infra_1hop, gba_feats]).astype(np.float32)
 
     base_model.eval()
     with torch.no_grad():
@@ -239,6 +257,9 @@ def main() -> None:
                 "split_type": args.split_type,
                 "seed": seed,
                 "includes_1hop_infra": True,
+                "includes_gba": True,
+                "gba_scores": gba_scores,
+                "gba_prior": pi_tr,
             },
             f_stk,
         )

@@ -69,6 +69,62 @@ class CharCNNBranch(nn.Module):
         return F.relu(self.norm(self.proj(torch.cat(pooled, dim=-1))))
 
 
+class CharTransformerBranch(nn.Module):
+    """
+    Lightweight Subword Transformer Encoder (Dom-BERT-Lite, PPT Slide 8) over ASCII byte tensors `[N, 64]`.
+    Fuses positional character embeddings with 2-layer multi-head self-attention in chunked batches
+    so memory stays bounded on both shared A100 GPUs and CPU serving.
+    """
+
+    def __init__(
+        self,
+        vocab_size: int = 128,
+        max_len: int = 64,
+        d_model: int = 32,
+        nhead: int = 4,
+        num_layers: int = 4,
+        out_dim: int = 32,
+        dropout: float = 0.1,
+        chunk_size: int = 16384,
+    ):
+        super().__init__()
+        self.chunk_size = int(chunk_size)
+        self.token_emb = nn.Embedding(vocab_size, d_model, padding_idx=0)
+        self.pos_emb = nn.Embedding(max_len, d_model)
+        enc_layer = nn.TransformerEncoderLayer(
+            d_model=d_model,
+            nhead=nhead,
+            dim_feedforward=d_model * 2,
+            dropout=dropout,
+            activation="gelu",
+            batch_first=True,
+            norm_first=True,
+        )
+        self.encoder = nn.TransformerEncoder(enc_layer, num_layers=num_layers)
+        self.proj = nn.Linear(d_model, out_dim)
+        self.norm = nn.LayerNorm(out_dim)
+
+    def forward(self, char_bytes: torch.Tensor) -> torch.Tensor:
+        n_total, seq_len = char_bytes.shape
+        pos_ids = torch.arange(seq_len, device=char_bytes.device).unsqueeze(0)
+        outs: List[torch.Tensor] = []
+        for start in range(0, n_total, self.chunk_size):
+            end = min(n_total, start + self.chunk_size)
+            cb = char_bytes[start:end].long().clamp(0, 127)
+            pad_mask = (cb == 0)
+            # Ensure at least one non-pad token per row to avoid NaN in attention softmax
+            all_pad = pad_mask.all(dim=1)
+            if all_pad.any():
+                pad_mask = pad_mask.clone()
+                pad_mask[all_pad, 0] = False
+            x = self.token_emb(cb) + self.pos_emb(pos_ids)
+            h = self.encoder(x, src_key_padding_mask=pad_mask)
+            valid_f = (~pad_mask).to(h.dtype).unsqueeze(-1)
+            pooled = (h * valid_f).sum(dim=1) / valid_f.sum(dim=1).clamp(min=1.0)
+            outs.append(F.gelu(self.norm(self.proj(pooled))))
+        return torch.cat(outs, dim=0)
+
+
 class GatedSAGEConvLayer(nn.Module):
     """
     Sigmoid-Gated Heterogeneous Message Passing Layer (RFC-003 Section 3.2).
@@ -276,6 +332,8 @@ class HeteroGNN(nn.Module):
         use_gated_agg: bool = True,
         use_char_cnn: bool = False,
         char_cnn_dim: int = 16,
+        use_char_transformer: bool = False,
+        char_transformer_dim: int = 32,
         use_completeness_gate: bool = False,
         use_raw_skip: bool = False,
         lex_dim: int = 0,
@@ -296,6 +354,8 @@ class HeteroGNN(nn.Module):
         self.use_gated_agg = use_gated_agg
         self.use_char_cnn = use_char_cnn
         self.char_cnn_dim = char_cnn_dim
+        self.use_char_transformer = bool(use_char_transformer or self.variant == "dom_bert")
+        self.char_transformer_dim = char_transformer_dim
         self.use_completeness_gate = use_completeness_gate
         self.use_raw_skip = use_raw_skip
         self.lex_dim = int(lex_dim)
@@ -318,6 +378,14 @@ class HeteroGNN(nn.Module):
             self.char_cnn = None
             self.char_fuse = None
 
+        # Optional Dom-BERT-Lite subword Transformer branch over domain body bytes
+        if self.use_char_transformer:
+            self.char_transformer = CharTransformerBranch(out_dim=char_transformer_dim)
+            self.char_tr_fuse = nn.Linear(hidden_dim + char_transformer_dim, hidden_dim)
+        else:
+            self.char_transformer = None
+            self.char_tr_fuse = None
+
         # Optional train-fit lexical TF-IDF SVD + 1-hop structural branch
         if self.lex_dim > 0:
             lex_proj_dim = max(16, hidden_dim // 2)
@@ -335,7 +403,7 @@ class HeteroGNN(nn.Module):
         self.convs = nn.ModuleList()
         if not self.use_edges:
             pass  # Isolated domain MLP (no edge message passing)
-        elif self.variant == "sage":
+        elif self.variant in ("sage", "dom_bert"):
             if self.use_gated_agg:
                 for _ in range(num_layers):
                     self.convs.append(GatedSAGEConvLayer(edge_types=edge_types, hidden_dim=hidden_dim))
@@ -380,6 +448,7 @@ class HeteroGNN(nn.Module):
             raw_dom_dim = (
                 in_channels_dict.get(self.target_node_type, 1)
                 + (char_cnn_dim if self.use_char_cnn else 0)
+                + (char_transformer_dim if self.use_char_transformer else 0)
                 + self.lex_dim
             )
             skip_dim = max(16, hidden_dim // 2)
@@ -493,6 +562,16 @@ class HeteroGNN(nn.Module):
             c_emb_saved = c_emb
             h_dict[t_nt] = F.relu(self.char_fuse(torch.cat([h_dom, c_emb], dim=-1)))
 
+        c_tr_saved: Optional[torch.Tensor] = None
+        if self.use_char_transformer and self.char_transformer is not None and self.char_tr_fuse is not None:
+            h_dom = h_dict[t_nt]
+            if char_bytes is not None:
+                c_tr = self.char_transformer(char_bytes.to(h_dom.device))
+            else:
+                c_tr = torch.zeros((h_dom.shape[0], self.char_transformer_dim), dtype=h_dom.dtype, device=h_dom.device)
+            c_tr_saved = c_tr
+            h_dict[t_nt] = F.gelu(self.char_tr_fuse(torch.cat([h_dom, c_tr], dim=-1)))
+
         lex_x_saved: Optional[torch.Tensor] = None
         if self.lex_dim > 0 and self.lex_proj is not None and self.lex_fuse is not None:
             h_dom = h_dict[t_nt]
@@ -513,7 +592,7 @@ class HeteroGNN(nn.Module):
                     h_new, prev_weights_dict = conv(
                         h_dict, edge_index_dict, prev_weights_dict, edge_weight_dict=edge_weight_dict
                     )
-                elif self.variant == "sage" and self.use_gated_agg:
+                elif self.variant in ("sage", "dom_bert") and self.use_gated_agg:
                     h_new = conv(h_dict, edge_index_dict, edge_weight_dict=edge_weight_dict)
                 else:
                     h_new = conv(h_dict, edge_index_dict)
@@ -543,6 +622,8 @@ class HeteroGNN(nn.Module):
             raw_parts = [x_dict[t_nt]]
             if self.use_char_cnn and c_emb_saved is not None:
                 raw_parts.append(c_emb_saved)
+            if self.use_char_transformer and c_tr_saved is not None:
+                raw_parts.append(c_tr_saved)
             if self.lex_dim > 0 and lex_x_saved is not None:
                 raw_parts.append(lex_x_saved)
             raw_feat = self.raw_skip(torch.cat(raw_parts, dim=-1))
@@ -635,6 +716,8 @@ class HeteroGNN(nn.Module):
             "use_gated_agg": self.use_gated_agg,
             "use_char_cnn": self.use_char_cnn,
             "char_cnn_dim": self.char_cnn_dim,
+            "use_char_transformer": self.use_char_transformer,
+            "char_transformer_dim": self.char_transformer_dim,
             "use_completeness_gate": self.use_completeness_gate,
             "use_raw_skip": self.use_raw_skip,
             "lex_dim": self.lex_dim,

@@ -82,7 +82,7 @@ def main() -> None:
     parser.add_argument("--config", type=str, default=None, help="Path to config YAML")
     parser.add_argument("--device", type=str, default="cpu", help="Device to use ('cpu', 'cuda', 'cuda:N')")
     parser.add_argument("--out-dir", type=str, default=None, help="Override results output directory")
-    parser.add_argument("--variant", type=str, default="both", choices=["sage", "attn", "sage_guard", "both", "all"], help="GNN variant")
+    parser.add_argument("--variant", type=str, default="both", choices=["sage", "attn", "sage_guard", "dom_bert", "both", "all"], help="GNN variant")
     parser.add_argument("--split-type", type=str, default="random", choices=["random", "time", "group", "apex_cluster", "within_apex"], help="Split type")
     parser.add_argument("--loss-type", type=str, default=None, choices=["ce", "class_weighted", "effective_samples", "focal"], help="Override training classification loss type")
     parser.add_argument("--threshold-criterion", type=str, default=None, choices=["f1", "f0.5", "f_beta", "constrained_fpr"], help="Override validation threshold optimization criterion")
@@ -103,8 +103,8 @@ def main() -> None:
     is_cuda = (device.type == "cuda")
     if is_cuda:
         dev_idx = device.index if device.index is not None else 0
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.95"))
-        min_vram = float(os.environ.get("MIN_FREE_VRAM", "10.0"))
+        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(dev_idx=dev_idx, memory_fraction=mem_frac, min_free_vram_gb=min_vram)
 
     # Route results and checkpoints: GPU outputs write strictly to real_gpu
@@ -147,7 +147,7 @@ def main() -> None:
         seeds = cfg.get("randomness", {}).get("evaluation_seeds", [42, 1337, 2024, 777, 999])
 
     if args.variant == "all":
-        variants = ["sage", "attn", "sage_guard"]
+        variants = ["sage", "attn", "sage_guard", "dom_bert"]
     elif args.variant == "both":
         variants = ["sage", "attn"]
     else:
@@ -388,6 +388,8 @@ def main() -> None:
             has_cb = hasattr(scaled_data[p_nt], "char_bytes") and scaled_data[p_nt].char_bytes is not None
             use_char_cnn = bool(m_cfg.get("use_char_cnn", False) and has_cb)
             char_cnn_dim = int(m_cfg.get("char_cnn_dim", 16))
+            use_char_transformer = bool((m_cfg.get("use_char_transformer", False) or var == "dom_bert") and has_cb)
+            char_transformer_dim = int(m_cfg.get("char_transformer_dim", 32))
             use_comp_gate = bool(m_cfg.get("use_completeness_gate", False))
             use_raw_skip = bool(m_cfg.get("use_raw_skip", False))
             use_gated_agg = bool(var_cfg.get("use_gated_agg", True))
@@ -423,6 +425,8 @@ def main() -> None:
                 use_gated_agg=use_gated_agg,
                 use_char_cnn=use_char_cnn,
                 char_cnn_dim=char_cnn_dim,
+                use_char_transformer=use_char_transformer,
+                char_transformer_dim=char_transformer_dim,
                 use_completeness_gate=use_comp_gate,
                 use_raw_skip=use_raw_skip,
                 lex_dim=lex_dim,

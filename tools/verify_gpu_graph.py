@@ -270,8 +270,8 @@ def main() -> None:
     parser.add_argument("--device", type=str, default="cpu", help="Device to verify ('cpu' or 'cuda')")
     parser.add_argument("--out-dir", type=str, default="results/real_gpu", help="Directory for verification report")
     parser.add_argument("--graph-path", type=str, default="data/processed/real/heterodata.pt", help="Path to real graph")
-    parser.add_argument("--mem-fraction", type=float, default=float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.95")), help="GPU memory fraction cap (default: 0.95)")
-    parser.add_argument("--min-free-vram", type=float, default=float(os.environ.get("MIN_FREE_VRAM", "10.0")), help="Minimum required free VRAM in GB (default: 10.0)")
+    parser.add_argument("--mem-fraction", type=float, default=float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35")), help="GPU memory fraction cap (default: 0.35)")
+    parser.add_argument("--min-free-vram", type=float, default=float(os.environ.get("MIN_FREE_VRAM", "15.0")), help="Minimum required free VRAM in GB (default: 15.0)")
 
     args = parser.parse_args()
 

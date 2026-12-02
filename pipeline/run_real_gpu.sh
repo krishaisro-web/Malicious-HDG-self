@@ -20,9 +20,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${REPO_ROOT}"
 
-# Default to GPU 0 (NVIDIA A100-80GB) and protect secondary cards (e.g. NVIDIA T400-4GB)
+# Default to GPU 0 (NVIDIA A100-80GB, shared with vLLM) and protect secondary cards (e.g. NVIDIA T400-4GB)
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
-export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.95}"
+export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.35}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
 GPU_DEVICE="cuda"
@@ -92,12 +92,29 @@ elif [ -x "${REPO_ROOT}/.venv/bin/python3" ]; then
     PYTHON_BIN="${REPO_ROOT}/.venv/bin/python3"
 fi
 
-# Dedicated NVIDIA A100-80GB GPU allocation (PID 57310 stopped)
-export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.95}"
+# Shared NVIDIA A100-80GB GPU allocation (leaves ~5 GiB headroom alongside co-tenant vLLM)
+export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.35}"
 MEM_FRACTION="${HDG_GPU_MEMORY_FRACTION}"
-MIN_FREE_VRAM="${MIN_FREE_VRAM:-10.0}"
+MIN_FREE_VRAM="${MIN_FREE_VRAM:-15.0}"
 export MIN_FREE_VRAM
 export MEM_FRACTION
+
+# Protect /home disk (21 GB free): redirect heavy artifacts to /data when available
+if [ -d "/data/rohit-Malicious-HDG" ]; then
+    mkdir -p /data/rohit-Malicious-HDG/runs_real_gpu /data/rohit-Malicious-HDG/checkpoints_real_gpu /data/rohit-Malicious-HDG/processed_real
+    if [ ! -L "${REPO_ROOT}/results/real_gpu/runs" ] && [ ! -d "${REPO_ROOT}/results/real_gpu/runs" ]; then
+        mkdir -p "${REPO_ROOT}/results/real_gpu"
+        ln -sfn /data/rohit-Malicious-HDG/runs_real_gpu "${REPO_ROOT}/results/real_gpu/runs"
+    fi
+    if [ ! -L "${REPO_ROOT}/artifacts/checkpoints/real_gpu" ] && [ ! -d "${REPO_ROOT}/artifacts/checkpoints/real_gpu" ]; then
+        mkdir -p "${REPO_ROOT}/artifacts/checkpoints"
+        ln -sfn /data/rohit-Malicious-HDG/checkpoints_real_gpu "${REPO_ROOT}/artifacts/checkpoints/real_gpu"
+    fi
+    if [ ! -L "${REPO_ROOT}/data/processed/real" ] && [ ! -d "${REPO_ROOT}/data/processed/real" ]; then
+        mkdir -p "${REPO_ROOT}/data/processed"
+        ln -sfn /data/rohit-Malicious-HDG/processed_real "${REPO_ROOT}/data/processed/real"
+    fi
+fi
 export CUBLAS_WORKSPACE_CONFIG="${CUBLAS_WORKSPACE_CONFIG:-:4096:8}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
@@ -201,7 +218,7 @@ success "Stage 5 (Baselines) PASSED."
 # STAGE 6: Multi-Seed HeteroGNN Training & Evaluation on GPU (Random, Time, Group)
 # ------------------------------------------------------------------------------
 log "STAGE 6a: Training & Evaluating HeteroGNN on GPU (Random Split with Certified Calibration)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type random --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type random --variant all ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
 
 log "STAGE 6b: Training & Evaluating HeteroGNN on GPU (Time Split - RDAP Birth-Cohort t_reg)..."
 ${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type time --temporal-axis t_reg --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}

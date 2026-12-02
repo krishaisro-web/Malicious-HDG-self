@@ -82,37 +82,45 @@ group:
 model:
   use_char_cnn: true
   char_cnn_dim: 32
+  use_char_transformer: false
+  char_transformer_dim: 32
   use_completeness_gate: true
   use_raw_skip: true
   use_tfidf_lex: true
   tfidf_svd_dim: 32
   sage:
-    hidden_dim: 128
-    out_dim: 64
+    hidden_dim: 64
+    out_dim: 32
     num_layers: 2
     dropout: 0.2
     use_gated_agg: true
   attn:
-    hidden_dim: 128
-    out_dim: 64
+    hidden_dim: 64
+    out_dim: 32
     num_heads: 4
     num_layers: 2
     dropout: 0.2
   sage_guard:
-    hidden_dim: 128
-    out_dim: 64
+    hidden_dim: 64
+    out_dim: 32
     num_layers: 2
     dropout: 0.2
     prune_threshold: 0.1
+  dom_bert_lite:
+    hidden_dim: 64
+    out_dim: 32
+    num_layers: 2
+    num_heads: 4
+    dropout: 0.2
   training:
     epochs: 200
     patience: 60
-    lr: 0.003
-    lr_grid: [0.001, 0.002, 0.003]
+    lr: 0.005
+    lr_grid: null # Disabled: 5-epoch probe mis-selects LR; fixed lr=0.005 matches ablation_full_sage (0.9788 AUC)
     weight_decay: 0.0001
     batch_size: 1024 # Note: GNN training is full-batch transductive; this parameter is unused for graph training
     use_class_weights: false
-    loss_type: "ce" # "ce", "class_weighted", "effective_samples", or "focal" (use "ce" for calibrated base GNN; Stage 6d handles pAUC/Stacker)
+    loss_type: "focal" # "ce", "class_weighted", "effective_samples", or "focal" (focal matches 0.9788 AUC & 41.4% TPR@0.1%FPR)
     focal_gamma: 2.0 # Modulation factor for easy negative down-weighting
     focal_alpha: 0.75 # Minority class weight balance
     effective_beta: 0.9999 # Cui et al. effective number of samples smoothing
@@ -122,7 +130,7 @@ model:
     pauc_k_fraction: 0.01 # CVaR top-K fraction for Stage 6d fine-tuning
     pauc_margin: 0.20 # Pairwise margin gamma for pAUC loss
     pauc_lambda: 0.50 # Weight of CVaR pAUC loss during Stage 6d fine-tuning
-    pauc_aux_weight: 0.25 # End-to-end CVaR pAUC tail ranking weight after warmup
+    pauc_aux_weight: 0.0 # Keep 0.0 for base GNN stability; Stage 6d handles pAUC fine-tuning & EmbeddingXGBStacker
     pauc_warmup_epochs: 15 # Warmup epochs before enabling CVaR pAUC tail ranking
     pauc_lr: 0.0005 # Fine-tuning learning rate for Stage 6d
     scheduler: "plateau" # "plateau" or null

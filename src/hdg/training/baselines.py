@@ -253,3 +253,275 @@ def run_mlp_no_edges_baseline(
     )
 
     return test_eval, y_test, test_probs
+
+
+def run_1d_cnn_dga_baseline(
+    df: pd.DataFrame,
+    splits: DataSplits,
+    cfg: Dict[str, Any],
+    epochs: int = 15,
+    seed: int = 42,
+) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+    """
+    Prior Work 1D-CNN DGA Detector Baseline (PPT Slide 7).
+    Purely lexical character-level 1D CNN over TLD-stripped domain bodies (`[N, 64]`), zero graph edges.
+    """
+    import torch
+    import torch.nn as nn
+    import torch.nn.functional as F
+    from src.hdg.data.features import encode_domain_char_bytes
+    from src.hdg.models.hetero_gnn import CharCNNBranch
+
+    torch.manual_seed(seed)
+    np.random.seed(seed)
+
+    domains = df["domain"].astype(str).tolist()
+    char_bytes = torch.from_numpy(encode_domain_char_bytes(domains, max_len=64))
+    y_all = df["label"].to_numpy().astype(int)
+
+    class _DGA1DCNN(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.cnn = CharCNNBranch(out_dim=32)
+            self.head = nn.Linear(32, 2)
+
+        def forward(self, cb: torch.Tensor) -> torch.Tensor:
+            return self.head(self.cnn(cb))
+
+    model = _DGA1DCNN()
+    opt = torch.optim.Adam(model.parameters(), lr=0.005, weight_decay=1e-4)
+    tr_idx = torch.tensor(splits.train_indices, dtype=torch.long)
+    va_idx = torch.tensor(splits.val_indices, dtype=torch.long)
+    te_idx = torch.tensor(splits.test_indices, dtype=torch.long)
+
+    best_auc = -1.0
+    best_val_probs = None
+    best_test_probs = None
+
+    batch_sz = 4096
+    for _ in range(max(1, epochs)):
+        model.train()
+        perm = tr_idx[torch.randperm(len(tr_idx))]
+        for start in range(0, len(perm), batch_sz):
+            b_idx = perm[start:start + batch_sz]
+            b_y = torch.tensor(y_all[b_idx.numpy()], dtype=torch.long)
+            opt.zero_grad(set_to_none=True)
+            loss = F.cross_entropy(model(char_bytes[b_idx]), b_y)
+            loss.backward()
+            opt.step()
+
+        model.eval()
+        with torch.no_grad():
+            v_probs = F.softmax(model(char_bytes[va_idx]), dim=-1)[:, 1].numpy()
+            v_auc = evaluate_predictions(y_all[splits.val_indices], v_probs)["roc_auc"]
+            if v_auc > best_auc:
+                best_auc = v_auc
+                best_val_probs = v_probs
+                best_test_probs = F.softmax(model(char_bytes[te_idx]), dim=-1)[:, 1].numpy()
+
+    y_val = y_all[splits.val_indices]
+    y_test = y_all[splits.test_indices]
+    opt_th = choose_optimal_threshold(y_val, best_val_probs)
+    test_eval = evaluate_predictions(
+        y_true=y_test,
+        y_prob=best_test_probs,
+        threshold=opt_th,
+        y_val_true=y_val,
+        y_val_prob=best_val_probs,
+    )
+    test_eval["bootstrap_ci"] = compute_bootstrap_cis(y_true=y_test, y_prob=best_test_probs, threshold=opt_th, seed=seed)
+    return test_eval, y_test, best_test_probs
+
+
+def run_gba_label_prop_baseline(
+    scaled_data: Any,
+    splits: DataSplits,
+    df: pd.DataFrame,
+    smoothing_a: float = 5.0,
+    seed: int = 42,
+) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+    """
+    Classical Guilt-by-Association (GBA) / Label Propagation Graph Baseline
+    (Manadhata et al. 2014, Khalil et al. 2016/2017).
+    """
+    from src.hdg.training.stacker import compute_smoothed_gba_scores, extract_gba_features
+
+    y_all = df["label"].to_numpy().astype(int)
+    y_train = y_all[splits.train_indices]
+    y_val = y_all[splits.val_indices]
+    y_test = y_all[splits.test_indices]
+    pi = float(np.mean(y_train)) if len(y_train) > 0 else 0.11
+
+    gba_scores = compute_smoothed_gba_scores(
+        data=scaled_data,
+        train_domain_indices=splits.train_indices,
+        train_labels=y_train,
+        smoothing_a=smoothing_a,
+    )
+    X_tr = extract_gba_features(scaled_data, splits.train_indices, gba_scores, default_prior=pi)
+    X_va = extract_gba_features(scaled_data, splits.val_indices, gba_scores, default_prior=pi)
+    X_te = extract_gba_features(scaled_data, splits.test_indices, gba_scores, default_prior=pi)
+
+    clf = LogisticRegression(C=1.0, max_iter=500, random_state=seed)
+    clf.fit(X_tr, y_train)
+    val_probs = clf.predict_proba(X_va)[:, 1]
+    test_probs = clf.predict_proba(X_te)[:, 1]
+
+    opt_th = choose_optimal_threshold(y_val, val_probs)
+    test_eval = evaluate_predictions(
+        y_true=y_test,
+        y_prob=test_probs,
+        threshold=opt_th,
+        y_val_true=y_val,
+        y_val_prob=val_probs,
+    )
+    test_eval["bootstrap_ci"] = compute_bootstrap_cis(y_true=y_test, y_prob=test_probs, threshold=opt_th, seed=seed)
+    return test_eval, y_test, test_probs
+
+
+def run_svd_mf_baseline(
+    scaled_data: Any,
+    splits: DataSplits,
+    df: pd.DataFrame,
+    n_components: int = 32,
+    seed: int = 42,
+) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+    """
+    Matrix Factorization Network Embedding Baseline (Qin 2024).
+    TruncatedSVD over domain-infrastructure incidence matrix (fit strictly on train rows).
+    """
+    from scipy.sparse import csr_matrix
+    from sklearn.decomposition import TruncatedSVD
+
+    primary_nt = "fqdn" if "fqdn" in scaled_data.node_types else "domain"
+    n_domains = int(scaled_data[primary_nt].num_nodes)
+    rows, cols = [], []
+    col_offset = 0
+    for et in scaled_data.edge_types:
+        src_t, _, dst_t = et
+        if src_t == primary_nt and dst_t != primary_nt and not et[1].startswith("rev_"):
+            e_arr = scaled_data[et].edge_index.cpu().numpy()
+            if e_arr.shape[1] > 0:
+                rows.append(e_arr[0])
+                cols.append(e_arr[1] + col_offset)
+            col_offset += int(scaled_data[dst_t].num_nodes)
+
+    y_all = df["label"].to_numpy().astype(int)
+    y_train, y_val, y_test = y_all[splits.train_indices], y_all[splits.val_indices], y_all[splits.test_indices]
+
+    if not rows or col_offset == 0:
+        X_emb = np.zeros((n_domains, 2), dtype=np.float32)
+    else:
+        r_all = np.concatenate(rows)
+        c_all = np.concatenate(cols)
+        mat = csr_matrix((np.ones(len(r_all), dtype=np.float32), (r_all, c_all)), shape=(n_domains, col_offset))
+        k = max(2, min(n_components, col_offset - 1, len(splits.train_indices) - 1))
+        svd = TruncatedSVD(n_components=k, random_state=seed)
+        svd.fit(mat[splits.train_indices])
+        X_emb = svd.transform(mat).astype(np.float32)
+
+    clf = LogisticRegression(C=1.0, max_iter=500, random_state=seed)
+    clf.fit(X_emb[splits.train_indices], y_train)
+    val_probs = clf.predict_proba(X_emb[splits.val_indices])[:, 1]
+    test_probs = clf.predict_proba(X_emb[splits.test_indices])[:, 1]
+
+    opt_th = choose_optimal_threshold(y_val, val_probs)
+    test_eval = evaluate_predictions(
+        y_true=y_test,
+        y_prob=test_probs,
+        threshold=opt_th,
+        y_val_true=y_val,
+        y_val_prob=val_probs,
+    )
+    test_eval["bootstrap_ci"] = compute_bootstrap_cis(y_true=y_test, y_prob=test_probs, threshold=opt_th, seed=seed)
+    return test_eval, y_test, test_probs
+
+
+def run_mantis_bipartite_baseline(
+    scaled_data: Any,
+    splits: DataSplits,
+    df: pd.DataFrame,
+    cfg: Dict[str, Any],
+    epochs: int = 30,
+    seed: int = 42,
+) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+    """
+    MANTIS-style Bipartite Domain-IP Graph Baseline (Deniz et al., IEEE S&P 2025).
+    Retains only domain<->ip edges without Certs/NS/ASN, CharCNN, CompletenessGate, or GNNGuard.
+    """
+    from torch_geometric.data import HeteroData
+
+    primary_nt = "fqdn" if "fqdn" in scaled_data.node_types else "domain"
+    bip = HeteroData()
+    bip[primary_nt].x = scaled_data[primary_nt].x
+    bip[primary_nt].y = scaled_data[primary_nt].y
+    if "ip" in scaled_data.node_types:
+        bip["ip"].x = scaled_data["ip"].x
+    for et in scaled_data.edge_types:
+        if set((et[0], et[2])) == {primary_nt, "ip"}:
+            bip[et].edge_index = scaled_data[et].edge_index
+
+    in_channels = {nt: bip[nt].x.shape[1] for nt in bip.node_types}
+    model = HeteroGNN(
+        metadata=bip.metadata(),
+        in_channels_dict=in_channels,
+        hidden_dim=64,
+        out_dim=32,
+        num_layers=2,
+        variant="sage",
+        use_gated_agg=False,
+        use_char_cnn=False,
+        use_completeness_gate=False,
+        use_raw_skip=False,
+    )
+    test_eval, y_test, test_probs, _ = train_eval_gnn(
+        model=model,
+        data=bip,
+        splits=splits,
+        df=df,
+        epochs=epochs,
+        lr=0.005,
+        lr_grid=None,
+        loss_type="ce",
+        seed=seed,
+    )
+    return test_eval, y_test, test_probs
+
+
+def run_hindom_metapath_baseline(
+    scaled_data: Any,
+    splits: DataSplits,
+    df: pd.DataFrame,
+    cfg: Dict[str, Any],
+    epochs: int = 30,
+    seed: int = 42,
+) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
+    """
+    HinDom / PDNS-Net Standard Heterogeneous Graph Baseline (Sun et al., RAID 2019).
+    Uses standard HeteroConv(SAGEConv) without IIF sigmoid gating, CharCNN, CompletenessGate, or RawSkip.
+    """
+    in_channels = {nt: scaled_data[nt].x.shape[1] for nt in scaled_data.node_types}
+    model = HeteroGNN(
+        metadata=scaled_data.metadata(),
+        in_channels_dict=in_channels,
+        hidden_dim=64,
+        out_dim=32,
+        num_layers=2,
+        variant="sage",
+        use_gated_agg=False,
+        use_char_cnn=False,
+        use_completeness_gate=False,
+        use_raw_skip=False,
+    )
+    test_eval, y_test, test_probs, _ = train_eval_gnn(
+        model=model,
+        data=scaled_data,
+        splits=splits,
+        df=df,
+        epochs=epochs,
+        lr=0.005,
+        lr_grid=None,
+        loss_type="ce",
+        seed=seed,
+    )
+    return test_eval, y_test, test_probs

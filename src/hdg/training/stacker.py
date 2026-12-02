@@ -17,7 +17,7 @@ Implements:
    over SAGE with 95% bootstrap CI excluding 0; otherwise transparently reports negative result.
 """
 
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, Tuple
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold
@@ -38,35 +38,45 @@ def compute_smoothed_gba_scores(
     Strictly uses training domains only.
     """
     pi = float(np.mean(train_labels)) if len(train_labels) > 0 else 0.3325
-    train_domain_set = set(train_domain_indices.tolist())
-    train_label_dict = dict(zip(train_domain_indices.tolist(), train_labels.tolist()))
+    primary_nt = "fqdn" if "fqdn" in data.node_types else "domain"
+    n_dom = int(data[primary_nt].num_nodes)
+    is_train = np.zeros(n_dom, dtype=bool)
+    is_train[train_domain_indices] = True
+    is_mal = np.zeros(n_dom, dtype=bool)
+    is_mal[train_domain_indices[train_labels == 1]] = True
 
     gba_scores: Dict[str, np.ndarray] = {}
 
     for nt in data.node_types:
-        if nt == "domain":
+        if nt == primary_nt:
             continue
         num_nodes = data[nt].num_nodes
         n_v = np.zeros(num_nodes, dtype=np.float64)
         m_v = np.zeros(num_nodes, dtype=np.float64)
 
-        # Inspect edges connecting domain to this node type
+        # Inspect edges connecting primary domain node type to this node type
         for et in data.edge_types:
-            src_t, rel, dst_t = et
-            if src_t == "domain" and dst_t == nt:
+            src_t, _, dst_t = et
+            if src_t == primary_nt and dst_t == nt:
                 e_arr = data[et].edge_index.cpu().numpy()
-                for d_idx, infra_idx in zip(e_arr[0], e_arr[1]):
-                    if d_idx in train_domain_set:
-                        n_v[infra_idx] += 1.0
-                        if train_label_dict.get(d_idx, 0) == 1:
-                            m_v[infra_idx] += 1.0
-            elif src_t == nt and dst_t == "domain":
+                mask = is_train[e_arr[0]]
+                if np.any(mask):
+                    d_sel = e_arr[0][mask]
+                    i_sel = e_arr[1][mask]
+                    n_v += np.bincount(i_sel, minlength=num_nodes)
+                    m_sel = is_mal[d_sel]
+                    if np.any(m_sel):
+                        m_v += np.bincount(i_sel[m_sel], minlength=num_nodes)
+            elif src_t == nt and dst_t == primary_nt:
                 e_arr = data[et].edge_index.cpu().numpy()
-                for infra_idx, d_idx in zip(e_arr[0], e_arr[1]):
-                    if d_idx in train_domain_set:
-                        n_v[infra_idx] += 1.0
-                        if train_label_dict.get(d_idx, 0) == 1:
-                            m_v[infra_idx] += 1.0
+                mask = is_train[e_arr[1]]
+                if np.any(mask):
+                    i_sel = e_arr[0][mask]
+                    d_sel = e_arr[1][mask]
+                    n_v += np.bincount(i_sel, minlength=num_nodes)
+                    m_sel = is_mal[d_sel]
+                    if np.any(m_sel):
+                        m_v += np.bincount(i_sel[m_sel], minlength=num_nodes)
 
         p_v = (m_v + smoothing_a * pi) / (n_v + smoothing_a)
         gba_scores[nt] = p_v
@@ -84,42 +94,51 @@ def extract_gba_features(
     Extracts mean and max GBA features across connected entities for each domain.
     Returns: feature matrix of shape (len(target_domain_indices), 2 * num_entity_types).
     """
-    entity_types = [nt for nt in data.node_types if nt != "domain"]
+    primary_nt = "fqdn" if "fqdn" in data.node_types else "domain"
+    entity_types = [nt for nt in data.node_types if nt != primary_nt]
     n_domains = len(target_domain_indices)
     n_features = len(entity_types) * 2
     features = np.full((n_domains, n_features), default_prior, dtype=np.float64)
 
-    # Build domain -> connected entities map
-    domain_to_entities: Dict[int, Dict[str, List[int]]] = {
-        d_idx: {nt: [] for nt in entity_types} for d_idx in target_domain_indices
-    }
-    target_set = set(target_domain_indices.tolist())
+    # Map global domain idx -> local row in target_domain_indices
+    n_total_dom = int(data[primary_nt].num_nodes)
+    global_to_local = np.full(n_total_dom, -1, dtype=np.int64)
+    global_to_local[target_domain_indices] = np.arange(n_domains, dtype=np.int64)
 
-    for et in data.edge_types:
-        src_t, rel, dst_t = et
-        if src_t == "domain" and dst_t in entity_types:
-            e_arr = data[et].edge_index.cpu().numpy()
-            for d_idx, infra_idx in zip(e_arr[0], e_arr[1]):
-                if d_idx in target_set:
-                    domain_to_entities[d_idx][dst_t].append(infra_idx)
-        elif src_t in entity_types and dst_t == "domain":
-            e_arr = data[et].edge_index.cpu().numpy()
-            for infra_idx, d_idx in zip(e_arr[0], e_arr[1]):
-                if d_idx in target_set:
-                    domain_to_entities[d_idx][src_t].append(infra_idx)
+    for col_idx, nt in enumerate(entity_types):
+        if nt not in gba_scores or len(gba_scores[nt]) == 0:
+            continue
+        scores_nt = gba_scores[nt]
+        sum_acc = np.zeros(n_domains, dtype=np.float64)
+        cnt_acc = np.zeros(n_domains, dtype=np.float64)
+        max_acc = np.full(n_domains, -np.inf, dtype=np.float64)
 
-    for i, d_idx in enumerate(target_domain_indices):
-        col = 0
-        for nt in entity_types:
-            connected = domain_to_entities[d_idx][nt]
-            if connected and nt in gba_scores:
-                scores = gba_scores[nt][connected]
-                features[i, col] = float(np.mean(scores))
-                features[i, col + 1] = float(np.max(scores))
-            else:
-                features[i, col] = default_prior
-                features[i, col + 1] = default_prior
-            col += 2
+        for et in data.edge_types:
+            src_t, _, dst_t = et
+            if src_t == primary_nt and dst_t == nt:
+                e_arr = data[et].edge_index.cpu().numpy()
+                loc = global_to_local[e_arr[0]]
+                valid = loc >= 0
+                if np.any(valid):
+                    l_v = loc[valid]
+                    s_v = scores_nt[e_arr[1][valid]]
+                    np.add.at(sum_acc, l_v, s_v)
+                    np.add.at(cnt_acc, l_v, 1.0)
+                    np.maximum.at(max_acc, l_v, s_v)
+            elif src_t == nt and dst_t == primary_nt:
+                e_arr = data[et].edge_index.cpu().numpy()
+                loc = global_to_local[e_arr[1]]
+                valid = loc >= 0
+                if np.any(valid):
+                    l_v = loc[valid]
+                    s_v = scores_nt[e_arr[0][valid]]
+                    np.add.at(sum_acc, l_v, s_v)
+                    np.add.at(cnt_acc, l_v, 1.0)
+                    np.maximum.at(max_acc, l_v, s_v)
+
+        has_conn = cnt_acc > 0
+        features[has_conn, 2 * col_idx] = sum_acc[has_conn] / cnt_acc[has_conn]
+        features[has_conn, 2 * col_idx + 1] = max_acc[has_conn]
 
     return features
 

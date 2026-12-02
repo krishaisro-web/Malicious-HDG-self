@@ -129,8 +129,8 @@ def run_device_parity_check(
     if torch.cuda.is_available():
         gpu_device = resolve_device(device_override)
         dev_idx = gpu_device.index if gpu_device.index is not None else 0
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.95"))
-        min_vram = float(os.environ.get("MIN_FREE_VRAM", "10.0"))
+        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(dev_idx=dev_idx, memory_fraction=mem_frac, min_free_vram_gb=min_vram)
         print(f"[*] Running Seed {seed} GPU pass on {gpu_device} (strict FP32)...")
         torch.manual_seed(seed)
