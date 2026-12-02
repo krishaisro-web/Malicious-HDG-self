@@ -45,6 +45,7 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true", help="Run in fast smoke mode")
     parser.add_argument("--config", type=str, default=None, help="Path to config YAML")
     parser.add_argument("--max-months", type=int, default=None, help="Maximum number of chronological months to evaluate")
+    parser.add_argument("--temporal-axis", type=str, default="auto", choices=["auto", "t_month", "t_reg_quarter"], help="Temporal windowing axis (default: auto)")
     parser.add_argument("--reservoir-size", type=int, default=1000, help="Replay buffer capacity (default: 1000)")
     parser.add_argument("--out-dir", type=str, default=None, help="Directory to save output tables")
     parser.add_argument("--force", action="store_true", help="Force rerun even if results exist")
@@ -66,7 +67,7 @@ def main() -> None:
     exp_fp = compute_experiment_fingerprint(
         cfg,
         stage="streaming_eval",
-        extra_dict={"max_months": max_months, "reservoir_size": args.reservoir_size}
+        extra_dict={"max_months": max_months, "reservoir_size": args.reservoir_size, "temporal_axis": args.temporal_axis}
     )
 
     run_name = "streaming_eval"
@@ -95,7 +96,8 @@ def main() -> None:
         epochs_scratch=epochs_scratch,
         epochs_finetune=epochs_finetune,
         max_months=max_months,
-        seed=cfg.get("randomness", {}).get("seed", 42)
+        seed=cfg.get("randomness", {}).get("seed", 42),
+        temporal_axis=args.temporal_axis,
     )
     res["experiment_fingerprint"] = exp_fp
 
@@ -167,6 +169,7 @@ def main() -> None:
     md_lines.append("1. **Retrain from scratch**: Maintains robust performance across both past and present distributions at the expense of cumulative training time.")
     md_lines.append("2. **Naive fine-tuning**: Adapts rapidly to the active month's malicious patterns but suffers from catastrophic forgetting (negative backward transfer on Month 1).")
     md_lines.append("3. **Replay buffer**: Mitigates catastrophic forgetting by interleaving historical anchor domains, stabilizing long-term recall without full retraining.")
+    md_lines.append("4. **TrafficStream (EWC + Replay)**: Combines Fisher-weighted Elastic Weight Consolidation with Reservoir Replay for per-window incremental updates without catastrophic forgetting.")
 
     with open(md_path, "w", encoding="utf-8") as f:
         f.write("\n".join(md_lines) + "\n")

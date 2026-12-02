@@ -129,6 +129,38 @@ def evaluate_on_indices(
     }
 
 
+def compute_fisher_diagonal(
+    model: nn.Module,
+    data: HeteroData,
+    indices: np.ndarray,
+    y_tensor: torch.Tensor,
+) -> Tuple[Dict[str, torch.Tensor], Dict[str, torch.Tensor]]:
+    """
+    Computes diagonal Fisher Information Matrix F_i and anchor weights theta*
+    for TrafficStream-style Elastic Weight Consolidation (EWC).
+    """
+    model.eval()
+    ew = {et: data[et].edge_weight for et in data.edge_types if hasattr(data[et], "edge_weight") and data[et].edge_weight is not None} or None
+    p_nt = "fqdn" if "fqdn" in data.node_types else "domain"
+    cb = getattr(data[p_nt], "char_bytes", None)
+
+    model.zero_grad(set_to_none=True)
+    out = model(data.x_dict, data.edge_index_dict, edge_weight_dict=ew, char_bytes=cb) if hasattr(model, "forward_with_aux") else model(data.x_dict, data.edge_index_dict)
+    loss = F.cross_entropy(out[indices], y_tensor[indices])
+    loss.backward()
+
+    fisher: Dict[str, torch.Tensor] = {}
+    anchor: Dict[str, torch.Tensor] = {}
+    for name, param in model.named_parameters():
+        anchor[name] = param.detach().clone()
+        if param.grad is not None:
+            fisher[name] = (param.grad.detach() ** 2).clone()
+        else:
+            fisher[name] = torch.zeros_like(param.detach())
+    model.zero_grad(set_to_none=True)
+    return fisher, anchor
+
+
 def train_step(
     model: nn.Module,
     data: HeteroData,
@@ -138,9 +170,11 @@ def train_step(
     y_true_all: np.ndarray,
     epochs: int = 20,
     lr: float = 0.005,
-    weight_decay: float = 0.0001
+    weight_decay: float = 0.0001,
+    ewc_state: Optional[Tuple[Dict[str, torch.Tensor], Dict[str, torch.Tensor]]] = None,
+    ewc_lambda: float = 100.0,
 ) -> Tuple[nn.Module, float]:
-    """Runs a training loop and returns tuned threshold based on validation set."""
+    """Runs a training loop (optionally with EWC regularization) and returns tuned threshold."""
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
     best_loss = float("inf")
     best_weights = deepcopy(model.state_dict())
@@ -154,6 +188,13 @@ def train_step(
         optimizer.zero_grad(set_to_none=True)
         out = model(data.x_dict, data.edge_index_dict, edge_weight_dict=ew_tr, char_bytes=cb_tr) if hasattr(model, "forward_with_aux") else model(data.x_dict, data.edge_index_dict)
         loss = F.cross_entropy(out[train_indices], y_tensor[train_indices])
+        if ewc_state is not None and ewc_lambda > 0.0:
+            fisher, anchor = ewc_state
+            ewc_pen = out.sum() * 0.0
+            for name, param in model.named_parameters():
+                if param.requires_grad and name in fisher and name in anchor:
+                    ewc_pen = ewc_pen + torch.sum(fisher[name] * (param - anchor[name]) ** 2)
+            loss = loss + 0.5 * float(ewc_lambda) * ewc_pen
         loss.backward()
         optimizer.step()
 
@@ -203,8 +244,76 @@ def calibrate_operating_threshold(
     if len(val_negs) == 0:
         return 0.5
     sorted_v_negs = np.sort(val_negs)
-    cutoff_idx = int(np.ceil((1.0 - target_fpr) * (len(sorted_v_negs) - 1)))
+    if target_fpr <= 0.005 and len(sorted_v_negs) >= 500:
+        from src.hdg.metrics import max_fp_for_clopper_pearson_bound
+        k_safe = max_fp_for_clopper_pearson_bound(len(sorted_v_negs), target_fpr=target_fpr, confidence=0.95)
+        cutoff_idx = max(0, min(len(sorted_v_negs) - 1, len(sorted_v_negs) - 1 - k_safe))
+    else:
+        cutoff_idx = int(np.ceil((1.0 - target_fpr) * (len(sorted_v_negs) - 1)))
     return float(sorted_v_negs[cutoff_idx])
+
+
+def incremental_ego_update_eval(
+    model: nn.Module,
+    data: HeteroData,
+    event_indices: np.ndarray,
+    max_events: int = 20,
+) -> Dict[str, Any]:
+    """
+    Simulates TrafficStream per-event local ego-subgraph embedding update without
+    full-graph retraining using bounded [5, 2] 2-hop ego-subgraph extraction.
+    """
+    import time
+    from src.hdg.eval.latency import build_ego_subgraph
+
+    if len(event_indices) == 0:
+        return {"num_events": 0, "mean_ms": 0.0}
+
+    sample_idx = event_indices[:min(max_events, len(event_indices))]
+    model.eval()
+    latencies_ms: List[float] = []
+    p_nt = "fqdn" if "fqdn" in data.node_types else "domain"
+    with torch.no_grad():
+        for d_idx in sample_idx:
+            t0 = time.perf_counter()
+            ego_sub, local_ids = build_ego_subgraph(
+                data,
+                target_domain_indices=[int(d_idx)],
+                num_hops=2,
+                max_neighbors=[5, 2],
+                use_hub_cache=True,
+            )
+            ew_e = {et: ego_sub[et].edge_weight for et in ego_sub.edge_types if hasattr(ego_sub[et], "edge_weight") and ego_sub[et].edge_weight is not None} or None
+            cb_e = getattr(ego_sub[p_nt], "char_bytes", None)
+            out_e = model(ego_sub.x_dict, ego_sub.edge_index_dict, edge_weight_dict=ew_e, char_bytes=cb_e) if hasattr(model, "forward_with_aux") else model(ego_sub.x_dict, ego_sub.edge_index_dict)
+            _ = F.softmax(out_e[local_ids], dim=-1)[:, 1]
+            latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+
+    return {
+        "num_events": int(len(sample_idx)),
+        "mean_ms": round(float(np.mean(latencies_ms)), 3),
+    }
+
+
+def _build_t_reg_windows(df: pd.DataFrame, min_per_class: int = 10) -> Tuple[pd.Series, str]:
+    """Builds chronological RDAP registration birth-cohort windows (`YYYY-Q#` or `YYYY`) from `t_reg`."""
+    if "t_reg" not in df.columns:
+        return pd.Series([None] * len(df), index=df.index), "t_reg"
+    dt = pd.to_datetime(df["t_reg"], errors="coerce", utc=True)
+    # Try yearly cohorts first for dense multi-class representation
+    years = dt.dt.year
+    win = years.apply(lambda y: f"{int(y)}" if pd.notna(y) else None)
+    # Check how many years have both classes >= min_per_class
+    valid_yrs = []
+    for y_str in sorted(win.dropna().unique().tolist()):
+        sub_y = df.loc[win == y_str, "label"].to_numpy()
+        if int((sub_y == 1).sum()) >= min_per_class and int((sub_y == 0).sum()) >= min_per_class:
+            valid_yrs.append(y_str)
+    if len(valid_yrs) >= 2:
+        return win, "t_reg_year"
+    # Fallback to pre-2021 vs yearly/quarterly buckets
+    q_win = dt.apply(lambda d: f"{d.year}-Q{(d.month - 1) // 3 + 1}" if pd.notna(d) else None)
+    return q_win, "t_reg_quarter"
 
 
 def run_streaming_evaluation(
@@ -215,53 +324,64 @@ def run_streaming_evaluation(
     epochs_scratch: int = 40,
     epochs_finetune: int = 15,
     max_months: Optional[int] = None,
-    seed: int = 42
+    seed: int = 42,
+    temporal_axis: str = "t_month",
 ) -> Dict[str, Any]:
     """
-    Executes incremental streaming evaluation over consecutive chronological months.
-    Applies split scaling and cutoff-appropriate topology masking (mask_future_domains=True,
-    degree_mode='train_visible') for each step.
-    Operating point at 0.1% FPR is strictly calibrated on historical validation negatives
-    and frozen prior to evaluation on test cohorts.
+    Executes incremental streaming evaluation over consecutive chronological windows.
+    Supports `temporal_axis` in {'t_month', 't_reg_quarter', 'auto'} and evaluates:
+      - `retrain_from_scratch`
+      - `naive_finetune`
+      - `replay` (ReservoirBuffer)
+      - `trafficstream_ewc_replay` (TrafficStream-style EWC + ReservoirBuffer replay)
     """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
 
-    # Identify valid months
-    unique_months = sorted(df[temporal_col].dropna().unique().tolist())
-    valid_months = []
-    month_data = {}
+    resolved_axis = temporal_col
+    win_series = df[temporal_col] if temporal_col in df.columns else pd.Series([None] * len(df), index=df.index)
 
-    for m in unique_months:
-        m_idx = df.index[df[temporal_col] == m].to_numpy()
-        m_labels = df.loc[m_idx, "label"].to_numpy()
-        # Require both classes
-        if len(np.unique(m_labels)) >= 2 and len(m_idx) >= 10:
-            valid_months.append(m)
-            # Stratified 70/15/15 split within month
-            pos_idx = m_idx[m_labels == 1]
-            neg_idx = m_idx[m_labels == 0]
-            rng.shuffle(pos_idx)
-            rng.shuffle(neg_idx)
+    def _extract_valid_windows(w_ser: pd.Series) -> Tuple[List[str], List[str], Dict[str, Dict[str, np.ndarray]]]:
+        u_wins = sorted(w_ser.dropna().unique().tolist())
+        v_wins = []
+        w_data: Dict[str, Dict[str, np.ndarray]] = {}
+        for m in u_wins:
+            m_idx = df.index[w_ser == m].to_numpy()
+            m_labels = df.loc[m_idx, "label"].to_numpy()
+            if len(np.unique(m_labels)) >= 2 and len(m_idx) >= 10:
+                v_wins.append(m)
+                pos_idx = m_idx[m_labels == 1]
+                neg_idx = m_idx[m_labels == 0]
+                rng.shuffle(pos_idx)
+                rng.shuffle(neg_idx)
 
-            n_pos_train = max(1, int(len(pos_idx) * 0.70))
-            n_pos_val = max(1, int(len(pos_idx) * 0.15))
-            n_neg_train = max(1, int(len(neg_idx) * 0.70))
-            n_neg_val = max(1, int(len(neg_idx) * 0.15))
+                n_pos_train = max(1, int(len(pos_idx) * 0.70))
+                n_pos_val = max(1, int(len(pos_idx) * 0.15))
+                n_neg_train = max(1, int(len(neg_idx) * 0.70))
+                n_neg_val = max(1, int(len(neg_idx) * 0.15))
 
-            tr = np.concatenate([pos_idx[:n_pos_train], neg_idx[:n_neg_train]])
-            va = np.concatenate([pos_idx[n_pos_train:n_pos_train+n_pos_val], neg_idx[n_neg_train:n_neg_train+n_neg_val]])
-            te = np.concatenate([pos_idx[n_pos_train+n_pos_val:], neg_idx[n_neg_train+n_neg_val:]])
+                tr = np.concatenate([pos_idx[:n_pos_train], neg_idx[:n_neg_train]])
+                va = np.concatenate([pos_idx[n_pos_train:n_pos_train+n_pos_val], neg_idx[n_neg_train:n_neg_train+n_neg_val]])
+                te = np.concatenate([pos_idx[n_pos_train+n_pos_val:], neg_idx[n_neg_train+n_neg_val:]])
 
-            rng.shuffle(tr)
-            rng.shuffle(va)
-            rng.shuffle(te)
+                rng.shuffle(tr)
+                rng.shuffle(va)
+                rng.shuffle(te)
 
-            month_data[m] = {
-                "train": tr,
-                "val": va,
-                "test": te
-            }
+                w_data[m] = {"train": tr, "val": va, "test": te}
+        return u_wins, v_wins, w_data
+
+    if temporal_axis == "t_reg_quarter":
+        win_series, resolved_axis = _build_t_reg_windows(df, min_per_class=10)
+        unique_months, valid_months, month_data = _extract_valid_windows(win_series)
+    else:
+        unique_months, valid_months, month_data = _extract_valid_windows(win_series)
+        if temporal_axis == "auto" and len(valid_months) < 2:
+            treg_ser, treg_axis = _build_t_reg_windows(df, min_per_class=10)
+            u_tr, v_tr, d_tr = _extract_valid_windows(treg_ser)
+            if len(v_tr) >= 2:
+                win_series, resolved_axis = treg_ser, treg_axis
+                unique_months, valid_months, month_data = u_tr, v_tr, d_tr
 
     if max_months is not None and len(valid_months) > max_months:
         valid_months = valid_months[:max_months]
@@ -269,7 +389,7 @@ def run_streaming_evaluation(
     if len(valid_months) < 2:
         month_class_counts = {}
         for m in unique_months:
-            m_labels = df.loc[df[temporal_col] == m, "label"].to_numpy()
+            m_labels = df.loc[win_series == m, "label"].to_numpy()
             month_class_counts[str(m)] = {
                 "total": int(len(m_labels)),
                 "malware": int((m_labels == 1).sum()),
@@ -284,7 +404,7 @@ def run_streaming_evaluation(
             "valid_months": valid_months,
             "all_months": unique_months,
             "month_class_counts": month_class_counts,
-            "temporal_column": temporal_col,
+            "temporal_column": resolved_axis,
             "steps": [],
             "message": "Streaming evaluation blocked due to lack of multiple consecutive multi-class months."
         }
@@ -315,13 +435,18 @@ def run_streaming_evaluation(
     in_channels = {nt: m0_scaled_data[nt].x.shape[1] for nt in m0_scaled_data.node_types}
 
     def build_fresh_model() -> HeteroGNN:
+        has_cb = hasattr(m0_scaled_data[p_nt], "char_bytes") and m0_scaled_data[p_nt].char_bytes is not None
         return HeteroGNN(
             metadata=m0_scaled_data.metadata(),
             in_channels_dict=in_channels,
             variant="sage",
             hidden_dim=64,
             out_dim=32,
-            num_layers=2
+            num_layers=2,
+            use_gated_agg=True,
+            use_char_cnn=has_cb,
+            char_cnn_dim=32,
+            use_completeness_gate=True,
         )
 
     # Train base model on Month 0 using scaled, cutoff graph
@@ -349,9 +474,11 @@ def run_streaming_evaluation(
         calibrated_threshold_01=m0_calibrated_th_01
     )
 
-    # Models for the 3 strategies
+    # Models for the 4 strategies (incl. TrafficStream-style EWC + Replay)
     model_finetune = deepcopy(base_model)
     model_replay = deepcopy(base_model)
+    model_trafficstream = deepcopy(base_model)
+    ts_ewc_state = compute_fisher_diagonal(model_trafficstream, m0_scaled_data, m0_splits["train"], y_tensor)
 
     replay_buffer = ReservoirBuffer(capacity=replay_reservoir_size, seed=seed)
     replay_buffer.add(m0_splits["train"])
@@ -507,6 +634,42 @@ def run_streaming_evaluation(
             "backward_transfer_f1": bwt_rep
         })
 
+        # 4. Strategy: trafficstream_ewc_replay (TrafficStream-style EWC + Reservoir Replay)
+        model_trafficstream, ts_thresh = train_step(
+            model=model_trafficstream,
+            data=step_scaled_data,
+            train_indices=replay_tr,
+            val_indices=cur_splits["val"],
+            y_tensor=y_tensor,
+            y_true_all=y_true_all,
+            epochs=epochs_finetune,
+            ewc_state=ts_ewc_state,
+            ewc_lambda=100.0,
+        )
+        ts_ewc_state = compute_fisher_diagonal(model_trafficstream, step_scaled_data, replay_tr, y_tensor)
+        ts_cur = evaluate_on_indices(
+            model_trafficstream, step_scaled_data, cur_splits["test"], y_true_all,
+            threshold=ts_thresh,
+            calibrated_threshold_01=frozen_th_01
+        )
+        ts_m0 = evaluate_on_indices(
+            model_trafficstream, step_scaled_data, m0_splits["test"], y_true_all,
+            threshold=ts_thresh,
+            calibrated_threshold_01=m0_calibrated_th_01
+        )
+        bwt_ts = round(ts_m0["f1"] - m0_baseline_perf["f1"], 4)
+        ego_stats = incremental_ego_update_eval(model_trafficstream, step_scaled_data, cur_splits["test"], max_events=20)
+
+        step_results.append({
+            "step": step_idx,
+            "month": m_cur,
+            "strategy": "trafficstream_ewc_replay",
+            "current_month_perf": ts_cur,
+            "month_1_perf": ts_m0,
+            "backward_transfer_f1": bwt_ts,
+            "incremental_ego_update": ego_stats,
+        })
+
         # Update calibrated threshold for next month
         last_calibrated_th_01 = calibrate_operating_threshold(
             model_scratch, step_scaled_data, cur_splits["val"], y_true_all, target_fpr=0.001
@@ -514,6 +677,7 @@ def run_streaming_evaluation(
 
     return {
         "status": "SUCCESS",
+        "temporal_axis": resolved_axis,
         "evaluated_months": valid_months,
         "month_0": m0,
         "month_0_baseline": m0_baseline_perf,

@@ -684,6 +684,19 @@ def train_eval_gnn(
 
         if eval_data is not None:
             eval_data = eval_data.to(device)
+            if drop_drift_shortcuts and len(train_idx) > 1 and len(test_idx) > 1:
+                # Unlabeled target-domain moment alignment (AdaBN-style): zero target labels accessed
+                ev_nt = get_primary_domain_node_type(eval_data)
+                src_x = data[primary_nt].x[train_idx]
+                tgt_x = eval_data[ev_nt].x[test_idx]
+                src_mu = src_x.mean(dim=0, keepdim=True)
+                src_std = src_x.std(dim=0, keepdim=True).clamp(min=1e-4)
+                tgt_mu = tgt_x.mean(dim=0, keepdim=True)
+                tgt_std = tgt_x.std(dim=0, keepdim=True).clamp(min=1e-4)
+                active_cols = (src_x.std(dim=0, keepdim=True) > 1e-4) & (tgt_x.std(dim=0, keepdim=True) > 1e-4)
+                aligned_tgt = ((tgt_x - tgt_mu) / tgt_std) * src_std + src_mu
+                eval_data[ev_nt].x = eval_data[ev_nt].x.clone()
+                eval_data[ev_nt].x[test_idx] = torch.where(active_cols, aligned_tgt, tgt_x)
             ev_ew, ev_cb = _extract_graph_aux_inputs(eval_data)
             ev_lex = _extract_lex_x(eval_data)
             test_out, _, _ = _forward_model(model, eval_data, ev_ew, ev_cb, lex_x=ev_lex, grl_lambda=0.0)
