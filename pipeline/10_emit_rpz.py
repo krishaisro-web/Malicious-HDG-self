@@ -546,6 +546,12 @@ def main() -> None:
         test_idx = splits.test_indices
 
     y_val = data[primary_nt].y[val_idx].cpu().numpy()
+    if use_stacker_active and len(np.unique(y_val)) > 1:
+        from sklearn.isotonic import IsotonicRegression
+        iso_cal = IsotonicRegression(out_of_bounds="clip")
+        iso_cal.fit(all_probs[val_idx], y_val)
+        all_probs = iso_cal.transform(all_probs).astype(np.float32)
+
     val_probs = all_probs[val_idx]
     calib_negs = val_probs[y_val == 0]
     n_calib = len(calib_negs)
@@ -577,8 +583,16 @@ def main() -> None:
     min_cert_negs = int(np.ceil(np.log(0.05) / np.log(1.0 - args.target_fpr))) if args.target_fpr < 1.0 else 1
 
     # Order-statistic threshold calibration strictly on calibration cohort (used during training/tuning)
+    # Use Clopper-Pearson 95% upper-bound-safe FP budget sized to certification holdout power
+    from src.hdg.metrics import max_fp_for_clopper_pearson_bound
     sorted_calib = np.sort(calib_negs)
-    max_calib_fp = int(np.floor(len(calib_negs) * args.target_fpr))
+    if n_cert > 0:
+        k_cert_safe = max_fp_for_clopper_pearson_bound(n_cert, target_fpr=args.target_fpr, confidence=0.95)
+        # Scale safe certification rate (with 0.85 conservative margin) to calibration cohort size
+        safe_rate = (k_cert_safe / max(1, n_cert)) * 0.85
+        max_calib_fp = max(0, int(np.floor(len(calib_negs) * safe_rate)))
+    else:
+        max_calib_fp = max_fp_for_clopper_pearson_bound(len(calib_negs), target_fpr=args.target_fpr, confidence=0.95)
     rank_idx = len(calib_negs) - 1 - max_calib_fp
     threshold = float(sorted_calib[-1]) + 1e-6 if rank_idx < 0 else float(sorted_calib[rank_idx])
 
@@ -593,18 +607,14 @@ def main() -> None:
         observed_fp_cert = int(np.sum(cert_negs >= threshold))
         realized_cert_fpr = float(observed_fp_cert / n_cert)
 
-        # Compute exact 95% confidence upper bound on population FPR using independent certification holdout
+        # Compute exact 95% Clopper-Pearson confidence upper bound on population FPR using independent certification holdout
+        from src.hdg.metrics import clopper_pearson_ci
         if observed_fp_cert == 0:
             fpr_95_upper_bound = float(1.0 - 0.05 ** (1.0 / n_cert))
             confidence_bound_type = "Exact Binomial (1 - 0.05^(1/N_cert))"
         else:
-            z = 1.96
-            p_hat = realized_cert_fpr
-            denom = 1.0 + (z**2) / n_cert
-            centre = p_hat + (z**2) / (2.0 * n_cert)
-            spread = z * np.sqrt((p_hat * (1.0 - p_hat) + (z**2) / (4.0 * n_cert)) / n_cert)
-            fpr_95_upper_bound = min(1.0, float((centre + spread) / denom))
-            confidence_bound_type = "Wilson Score (95% Two-Sided Upper)"
+            _, fpr_95_upper_bound = clopper_pearson_ci(observed_fp_cert, n_cert, confidence=0.95)
+            confidence_bound_type = "Exact Clopper-Pearson (95% Upper)"
 
     # Strict Certification Gate:
     # Fail closed if sample size is below required certification power OR if the 95% upper bound exceeds target FPR

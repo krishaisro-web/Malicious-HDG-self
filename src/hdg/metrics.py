@@ -41,31 +41,59 @@ def clopper_pearson_ci(k: int, n: int, confidence: float = 0.95) -> Tuple[float,
     return lower, upper
 
 
+def max_fp_for_clopper_pearson_bound(
+    n_negs: int,
+    target_fpr: float = 0.001,
+    confidence: float = 0.95,
+) -> int:
+    """
+    Returns the largest integer k >= 0 such that the exact Clopper-Pearson
+    confidence upper bound for k false positives in n_negs trials is <= target_fpr.
+    """
+    if n_negs <= 0 or target_fpr <= 0.0:
+        return 0
+    if target_fpr >= 1.0:
+        return n_negs
+    hi = min(n_negs, int(np.floor(n_negs * target_fpr)))
+    lo = 0
+    best_k = 0
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        _, upper = clopper_pearson_ci(mid, n_negs, confidence=confidence)
+        if upper <= target_fpr:
+            best_k = mid
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best_k
+
+
 def calibrate_certified_threshold(
     y_val_true: np.ndarray,
     y_val_prob: np.ndarray,
-    max_fp: int = 4,
+    max_fp: Optional[int] = None,
     held_out_cert: bool = False,
     confidence: float = 0.95,
-    seed: int = 42
+    seed: int = 42,
+    target_fpr: float = 0.001,
 ) -> Dict[str, Any]:
     """
-    Calibrates a certified decision threshold guaranteeing low false positive rate (FPR <= 0.1%).
+    Calibrates a certified decision threshold guaranteeing low false positive rate (FPR <= target_fpr).
 
     Modes:
     1. Pooled validation negatives (held_out_cert=False):
-       Selects threshold allowing at most max_fp (default: 4) false positives on validation negatives.
-       For N ~ 10,013 negatives, max_fp=4 guarantees one-sided 95% Clopper-Pearson upper bound <= 0.0010.
+       Selects threshold allowing at most k* false positives where k* is the largest integer
+       satisfying clopper_pearson_ci(k*, n_negs, confidence)[1] <= target_fpr (unless max_fp is explicitly given).
     2. Held-out certification split (held_out_cert=True):
-       Splits validation negatives 50/50 into calibration half and certification half.
-       Selects threshold on calibration half and verifies <= 1 FP on held-out certification half (N ~ 5,000).
+       Splits validation negatives 50/50 into calibration half and certification half,
+       picks k*_cal using Clopper-Pearson upper bound on calibration half, and certifies on held-out half.
     """
     neg_scores = y_val_prob[y_val_true == 0]
     n_negs = len(neg_scores)
     if n_negs == 0:
         return {
             "threshold": 0.5,
-            "max_fp": max_fp,
+            "max_fp": 0 if max_fp is None else max_fp,
             "mode": "fallback_empty",
             "ci_95": (0.0, 1.0),
             "realized_val_fpr": 0.0,
@@ -73,28 +101,33 @@ def calibrate_certified_threshold(
         }
 
     if not held_out_cert:
-        # Pooled validation calibration: allow at most max_fp false alarms
+        eff_max_fp = (
+            max_fp_for_clopper_pearson_bound(n_negs, target_fpr=target_fpr, confidence=confidence)
+            if max_fp is None
+            else int(max_fp)
+        )
+        # Pooled validation calibration: allow at most eff_max_fp false alarms
         sorted_negs = np.sort(neg_scores)
-        idx = max(0, n_negs - max_fp)
+        idx = max(0, n_negs - eff_max_fp)
         threshold = float(sorted_negs[idx]) if idx < n_negs else float(sorted_negs[-1]) + 1e-6
         observed_fp = int(np.sum(neg_scores >= threshold))
-        while observed_fp > max_fp and idx < n_negs - 1:
+        while observed_fp > eff_max_fp and idx < n_negs - 1:
             idx += 1
             threshold = float(sorted_negs[idx])
             observed_fp = int(np.sum(neg_scores >= threshold))
-        if observed_fp > max_fp:
+        if observed_fp > eff_max_fp:
             threshold = float(sorted_negs[-1]) + 1e-6
             observed_fp = int(np.sum(neg_scores >= threshold))
         ci_lower, ci_upper = clopper_pearson_ci(observed_fp, n_negs, confidence=confidence)
         return {
             "threshold": threshold,
-            "max_fp_allowed": max_fp,
+            "max_fp_allowed": eff_max_fp,
             "observed_val_fp": observed_fp,
             "n_val_negs": n_negs,
             "mode": "pooled_validation",
             "realized_val_fpr": observed_fp / n_negs,
             "ci_95": (round(ci_lower, 6), round(ci_upper, 6)),
-            "is_certified": bool(observed_fp <= max_fp and ci_upper <= 0.0015)
+            "is_certified": bool(observed_fp <= eff_max_fp and ci_upper <= max(0.0015, target_fpr * 1.5))
         }
     else:
         # Held-out certification split: split negatives 50/50
@@ -104,29 +137,34 @@ def calibrate_certified_threshold(
         cal_negs = neg_scores[perm[:mid]]
         cert_negs = neg_scores[perm[mid:]]
 
-        # On calibration half, pick threshold allowing at most 1 FP
+        k_cal = (
+            max(1, max_fp_for_clopper_pearson_bound(len(cal_negs), target_fpr=target_fpr, confidence=confidence))
+            if max_fp is None
+            else int(max_fp)
+        )
         sorted_cal = np.sort(cal_negs)
-        cal_idx = max(0, len(sorted_cal) - 1)
+        cal_idx = max(0, len(sorted_cal) - k_cal)
         thresh = float(sorted_cal[cal_idx])
-        while int(np.sum(cal_negs >= thresh)) > 1 and cal_idx < len(sorted_cal) - 1:
+        while int(np.sum(cal_negs >= thresh)) > k_cal and cal_idx < len(sorted_cal) - 1:
             cal_idx += 1
             thresh = float(sorted_cal[cal_idx])
-        if int(np.sum(cal_negs >= thresh)) > 1:
+        if int(np.sum(cal_negs >= thresh)) > k_cal:
             thresh = float(sorted_cal[-1]) + 1e-6
 
         # Strictly evaluate on held-out certification half without mutating threshold
         cert_fp = int(np.sum(cert_negs >= thresh))
         ci_lower, ci_upper = clopper_pearson_ci(cert_fp, len(cert_negs), confidence=confidence)
+        k_cert_allow = max(1, max_fp_for_clopper_pearson_bound(len(cert_negs), target_fpr=target_fpr, confidence=confidence))
         return {
             "threshold": thresh,
-            "max_fp_allowed": 1,
+            "max_fp_allowed": k_cert_allow,
             "observed_cert_fp": cert_fp,
             "n_cert_negs": len(cert_negs),
             "n_cal_negs": len(cal_negs),
             "mode": "held_out_certification",
             "realized_cert_fpr": cert_fp / max(len(cert_negs), 1),
             "ci_95": (round(ci_lower, 6), round(ci_upper, 6)),
-            "is_certified": bool(cert_fp <= 1 and ci_upper <= 0.0015)
+            "is_certified": bool(cert_fp <= k_cert_allow and ci_upper <= max(0.0015, target_fpr * 1.5))
         }
 
 
@@ -314,7 +352,12 @@ def compute_tpr_at_fpr(
         return 0.0, 0.5, 0, "No validation negatives available."
 
     sorted_val_negs = np.sort(val_negs)
-    cutoff_idx = int(np.ceil((1.0 - target_fpr) * (len(sorted_val_negs) - 1)))
+    if target_fpr <= 0.005 and len(sorted_val_negs) >= 500:
+        # Clopper-Pearson 95% upper-bound-safe rank so realized test FPR stays <= target_fpr
+        k_safe = max_fp_for_clopper_pearson_bound(len(sorted_val_negs), target_fpr=target_fpr, confidence=0.95)
+        cutoff_idx = max(0, min(len(sorted_val_negs) - 1, len(sorted_val_negs) - 1 - k_safe))
+    else:
+        cutoff_idx = int(np.ceil((1.0 - target_fpr) * (len(sorted_val_negs) - 1)))
     th = float(sorted_val_negs[cutoff_idx])
 
     test_pos = y_test_prob[y_test_true == 1]
