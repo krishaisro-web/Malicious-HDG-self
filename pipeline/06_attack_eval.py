@@ -150,10 +150,10 @@ def main() -> None:
         use_char_cnn = bool(m_cfg.get("use_char_cnn", False) and has_cb)
         char_cnn_dim = int(m_cfg.get("char_cnn_dim", 16))
         use_comp_gate = bool(m_cfg.get("use_completeness_gate", False))
-        use_gated_agg = bool(m_cfg.get("sage", {}).get("use_gated_agg", True))
+        use_raw_skip = bool(m_cfg.get("use_raw_skip", False))
 
-        # Model A: Standard SAGE (undefended)
-        print(f"  Training clean SAGE model (Seed {s})...")
+        # Model A: Standard Undefended SAGEConv (use_gated_agg=False)
+        print(f"  Training clean Standard SAGEConv model (Model A, Seed {s})...")
         torch.manual_seed(s)
         np.random.seed(s)
         random.seed(s)
@@ -161,17 +161,18 @@ def main() -> None:
             metadata=clean_scaled.metadata(),
             in_channels_dict=in_channels,
             variant="sage",
-            use_gated_agg=use_gated_agg,
+            use_gated_agg=False,
             use_char_cnn=use_char_cnn,
             char_cnn_dim=char_cnn_dim,
             use_completeness_gate=use_comp_gate,
+            use_raw_skip=use_raw_skip,
         )
         eval_sage_clean, y_test, p_sage_clean, trained_sage = train_eval_gnn(
             model=model_sage, data=clean_scaled, splits=splits, df=df, epochs=train_epochs, patience=patience, device=device, seed=s
         )
 
-        # Model D: SAGE_Guard (defense)
-        print(f"  Training clean SAGE_Guard model (Seed {s})...")
+        # Model D: SHetGCN + GNNGuard (Defense)
+        print(f"  Training clean SHetGCN + GNNGuard model (Model D, Seed {s})...")
         torch.manual_seed(s)
         np.random.seed(s)
         random.seed(s)
@@ -182,9 +183,29 @@ def main() -> None:
             use_char_cnn=use_char_cnn,
             char_cnn_dim=char_cnn_dim,
             use_completeness_gate=use_comp_gate,
+            use_raw_skip=use_raw_skip,
         )
         eval_guard_clean, _, p_guard_clean, trained_guard = train_eval_gnn(
             model=model_guard, data=clean_scaled, splits=splits, df=df, epochs=train_epochs, patience=patience, device=device, seed=s
+        )
+
+        # Model E (Ablation): Gated-SAGE (IIF sigmoid gating without GNNGuard cosine pruning)
+        print(f"  Training clean Gated-SAGE ablation model (Model E, Seed {s})...")
+        torch.manual_seed(s)
+        np.random.seed(s)
+        random.seed(s)
+        model_gated = HeteroGNN(
+            metadata=clean_scaled.metadata(),
+            in_channels_dict=in_channels,
+            variant="sage",
+            use_gated_agg=True,
+            use_char_cnn=use_char_cnn,
+            char_cnn_dim=char_cnn_dim,
+            use_completeness_gate=use_comp_gate,
+            use_raw_skip=use_raw_skip,
+        )
+        eval_gated_clean, _, p_gated_clean, trained_gated = train_eval_gnn(
+            model=model_gated, data=clean_scaled, splits=splits, df=df, epochs=train_epochs, patience=patience, device=device, seed=s
         )
 
         th_sage = eval_sage_clean["threshold"]
@@ -192,6 +213,9 @@ def main() -> None:
 
         th_guard = eval_guard_clean["threshold"]
         th_01_guard = eval_guard_clean.get("operating_points", {}).get("tpr_at_0.1pct_fpr", {}).get("threshold", 0.5)
+
+        th_gated = eval_gated_clean["threshold"]
+        th_01_gated = eval_gated_clean.get("operating_points", {}).get("tpr_at_0.1pct_fpr", {}).get("threshold", 0.5)
 
         clean_mal_mask = (p_sage_clean[y_test == 1] >= th_sage)
 
@@ -226,6 +250,16 @@ def main() -> None:
                 threshold=th_guard,
                 operating_threshold_01=th_01_guard,
                 clean_detected_mask=(p_guard_clean[y_test == 1] >= th_guard)
+            )
+
+            # (E) Attacked Gated-SAGE ablation
+            res_e = evaluate_attacked_model(
+                model=trained_gated,
+                data=attacked_data,
+                splits=splits,
+                threshold=th_gated,
+                operating_threshold_01=th_01_gated,
+                clean_detected_mask=(p_gated_clean[y_test == 1] >= th_gated)
             )
 
             a_f1 = eval_sage_clean["f1"]
@@ -267,6 +301,12 @@ def main() -> None:
                 "clean_sage_guard_defense_cost": {
                     "f1": d_f1,
                     "f1_cost": round(d_f1 - a_f1, 4)
+                },
+                "attacked_gated_sage_ablation": {
+                    "roc_auc": res_e["roc_auc"],
+                    "f1": res_e["f1"],
+                    "tpr_at_0.1pct_fpr": res_e["tpr_at_0.1pct_fpr"],
+                    "evasion_rate": res_e["evasion_rate"],
                 }
             }
             results_by_budget[k].append(b_stat)
@@ -281,7 +321,7 @@ def main() -> None:
             "provenance": get_execution_provenance(device)
         })
 
-        del model_sage, model_guard, trained_sage, trained_guard, clean_scaled
+        del model_sage, model_guard, model_gated, trained_sage, trained_guard, trained_gated, clean_scaled
         import gc
         gc.collect()
         if torch.cuda.is_available():
@@ -302,6 +342,9 @@ def main() -> None:
         guard_fpr = [r["attacked_sage_guard_defended"].get("realised_fpr_0.1pct", 0.0) for r in runs]
         evasion_rates = [r["attacked_sage_undefended"]["evasion_rate"] for r in runs]
         recoveries = [r["attacked_sage_guard_defended"]["recovery_score"] for r in runs]
+        atk_tpr01 = [r["attacked_sage_undefended"].get("tpr_at_0.1pct_fpr", 0.0) for r in runs]
+        guard_tpr01 = [r["attacked_sage_guard_defended"].get("tpr_at_0.1pct_fpr", 0.0) for r in runs]
+        gated_f1 = [r.get("attacked_gated_sage_ablation", {}).get("f1", 0.0) for r in runs]
 
         diffs = compute_attack_robustness_differences(clean_f1, atk_f1, guard_f1, n_bootstrap=1000)
 
@@ -314,9 +357,12 @@ def main() -> None:
             "attacked_undefended_f1_mean": round(float(np.mean(atk_f1)), 4),
             "attacked_undefended_f1_std": round(float(np.std(atk_f1)), 4),
             "attacked_undefended_fpr_mean": round(float(np.mean(atk_fpr)), 6),
+            "attacked_undefended_tpr01_mean": round(float(np.mean(atk_tpr01)), 4),
             "attacked_guard_f1_mean": round(float(np.mean(guard_f1)), 4),
             "attacked_guard_f1_std": round(float(np.std(guard_f1)), 4),
             "attacked_guard_fpr_mean": round(float(np.mean(guard_fpr)), 6),
+            "attacked_guard_tpr01_mean": round(float(np.mean(guard_tpr01)), 4),
+            "attacked_gated_sage_f1_mean": round(float(np.mean(gated_f1)), 4),
             "evasion_rate_mean": round(float(np.mean(evasion_rates)), 4),
             "recovery_score_mean": round(float(np.mean(recoveries)), 4),
             "robustness_differences": diffs
@@ -334,8 +380,8 @@ def main() -> None:
         "*Multi-instance PPT threat model: Attacker injects fake edges to top benign infrastructure (ranked by degree * train-benign purity >= 99%)*",
         f"*Evaluated across {len(seeds)} seeded runs (mean ± std) with paired bootstrap 95% CIs*",
         "",
-        "| Budget (k) | Clean SAGE F1 (FPR) | Attacked Undefended F1 (FPR) | Attacked + GNNGuard F1 (FPR) | Δ_att [95% CI] | Residual Gap [95% CI] | Defended Gain [95% CI] | Recovery Score |",
-        "|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"
+        "| Budget (k) | Clean SAGE F1 (FPR) | Attacked Undefended F1 (FPR) | Attacked + GNNGuard F1 (FPR) | Attacked Gated-SAGE F1 | Evasion Rate | TPR@0.1%FPR (Undef → Guard) | Δ_att [95% CI] | Residual Gap [95% CI] | Defended Gain [95% CI] | Recovery Score |",
+        "|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|"
     ]
     for b_key, stat in aggregated_attack.items():
         k_val = stat["budget"]
@@ -351,9 +397,12 @@ def main() -> None:
         c_str = f"{stat['clean_f1_mean']:.4f} ({stat['clean_fpr_mean']*100:.3f}%)"
         u_str = f"{stat['attacked_undefended_f1_mean']:.4f} ({stat['attacked_undefended_fpr_mean']*100:.3f}%)"
         g_str = f"{stat['attacked_guard_f1_mean']:.4f} ({stat['attacked_guard_fpr_mean']*100:.3f}%)"
+        gs_str = f"{stat.get('attacked_gated_sage_f1_mean', 0.0):.4f}"
+        ev_str = f"{stat.get('evasion_rate_mean', 0.0)*100:.1f}%"
+        tpr01_str = f"{stat.get('attacked_undefended_tpr01_mean', 0.0)*100:.1f}% → {stat.get('attacked_guard_tpr01_mean', 0.0)*100:.1f}%"
 
         md_lines.append(
-            f"| k = {k_val} | {c_str} | {u_str} | {g_str} | {d_att_str} | {r_gap_str} | {d_gain_str} | {stat['recovery_score_mean']*100:.1f}% |"
+            f"| k = {k_val} | {c_str} | {u_str} | {g_str} | {gs_str} | {ev_str} | {tpr01_str} | {d_att_str} | {r_gap_str} | {d_gain_str} | {stat['recovery_score_mean']*100:.1f}% |"
         )
     md_lines.append("")
     md_lines.append("> **Metric O5 Definitions (Unified Reviewer Sign Convention: m_B - m_A, m_C - m_A, m_C - m_B)**:")

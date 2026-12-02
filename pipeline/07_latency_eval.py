@@ -379,6 +379,67 @@ def main() -> None:
                     all_results.append(stats)
                     e2e = stats["end_to_end"]
                     print(f"  BS={bs}, Sampling={s_label}, Threads={t_count} -> E2E Mean: {e2e['mean_ms']:.2f}ms, P95: {e2e['p95_ms']:.2f}ms")
+
+        # Full Deployed Production Stack Benchmark (BS=1, Threads=1, [5,2] + hub cache + EmbeddingXGBStacker if available)
+        import time
+        torch.set_num_threads(1)
+        stacker_obj = None
+        stk_payload = None
+        for cand_stk in (
+            REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu" / "stacker_random_seed_42.pkl",
+            paths.checkpoints_dir / "stacker_random_seed_42.pkl",
+        ):
+            if cand_stk.exists():
+                try:
+                    import pickle
+                    with open(cand_stk, "rb") as f_s:
+                        stk_payload = pickle.load(f_s)
+                    stacker_obj = stk_payload.get("stacker")
+                    break
+                except Exception:
+                    stacker_obj = None
+
+        fs_times_ms: List[float] = []
+        p_nt_fs = "fqdn" if "fqdn" in scaled_data.node_types else "domain"
+        fs_indices = rng.choice(len(df), size=min(len(df), max(10, min(num_queries, 100))), replace=False).tolist()
+        model.eval()
+        with torch.no_grad():
+            for d_idx in fs_indices:
+                t0 = time.perf_counter()
+                ego_fs, loc_fs = build_ego_subgraph(
+                    scaled_data, [int(d_idx)], num_hops=2, max_neighbors=[5, 2], use_hub_cache=True
+                )
+                ew_fs = {et: ego_fs[et].edge_weight for et in ego_fs.edge_types if hasattr(ego_fs[et], "edge_weight") and ego_fs[et].edge_weight is not None} or None
+                cb_fs = getattr(ego_fs[p_nt_fs], "char_bytes", None)
+                if stacker_obj is not None and hasattr(model, "get_penultimate_embeddings"):
+                    _, pen_fs = model.get_penultimate_embeddings(
+                        ego_fs.x_dict, ego_fs.edge_index_dict, edge_weight_dict=ew_fs, char_bytes=cb_fs
+                    )
+                    emb_fs = pen_fs[loc_fs].cpu().numpy()
+                    dom_fs = ego_fs[p_nt_fs].x[loc_fs].cpu().numpy()
+                    # Pad/slice to match stacker expected domain_features dim if needed
+                    exp_dim = int(getattr(stacker_obj.clf, "n_features_in_", emb_fs.shape[1] + dom_fs.shape[1])) - emb_fs.shape[1]
+                    if exp_dim > dom_fs.shape[1]:
+                        pad_fs = np.zeros((dom_fs.shape[0], exp_dim - dom_fs.shape[1]), dtype=np.float32)
+                        dom_fs = np.hstack([dom_fs, pad_fs])
+                    elif exp_dim < dom_fs.shape[1] and exp_dim > 0:
+                        dom_fs = dom_fs[:, :exp_dim]
+                    _ = stacker_obj.predict_proba(emb_fs, dom_fs)
+                else:
+                    out_fs = model(ego_fs.x_dict, ego_fs.edge_index_dict, edge_weight_dict=ew_fs, char_bytes=cb_fs)
+                    _ = torch.softmax(out_fs[loc_fs], dim=-1)[:, 1]
+                fs_times_ms.append((time.perf_counter() - t0) * 1000.0)
+
+        full_stack_stats = {
+            "mode": "full_stack_shetgcn_plus_stacker" if stacker_obj is not None else "full_stack_shetgcn_only",
+            "sampling": "[5,2] + hub_cache",
+            "threads": 1,
+            "queries": len(fs_times_ms),
+            "mean_ms": round(float(np.mean(fs_times_ms)), 3),
+            "median_ms": round(float(np.median(fs_times_ms)), 3),
+            "p95_ms": round(float(np.percentile(fs_times_ms, 95)), 3),
+        }
+        print(f"  [Full Production Stack CPU] {full_stack_stats['mode']} -> Mean: {full_stack_stats['mean_ms']:.2f}ms, P95: {full_stack_stats['p95_ms']:.2f}ms")
     finally:
         torch.set_num_threads(original_threads)
 
@@ -397,7 +458,8 @@ def main() -> None:
             "is_smoke": args.smoke,
             "checkpoint_file": loaded_ckpt_file
         },
-        "benchmarks": all_results
+        "benchmarks": all_results,
+        "full_stack_cpu_benchmark": full_stack_stats,
     }
 
     # Save JSON
@@ -435,6 +497,11 @@ def main() -> None:
             f"| {bs} | {th} | `{samp}` | {feat} | {ego} | {fwd} | **{e2e['mean_ms']:.2f}** | {e2e['median_ms']:.2f} | {e2e['p95_ms']:.2f} | {e2e['p99_ms']:.2f} |"
         )
 
+    md_lines.append("")
+    md_lines.append(
+        f"## Full Production Stack (`{full_stack_stats['mode']}`, `{full_stack_stats['sampling']}`, Threads=1)\n"
+        f"- **End-to-End Mean**: `{full_stack_stats['mean_ms']:.2f} ms` | **Median**: `{full_stack_stats['median_ms']:.2f} ms` | **P95**: `{full_stack_stats['p95_ms']:.2f} ms`"
+    )
     md_lines.append("")
     md_lines.append("> Detailed methodology and ego-subgraph mathematical equivalence documented in `docs/latency.md`.")
 

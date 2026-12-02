@@ -79,15 +79,20 @@ def generate_structural_attack(
     train_benign = [idx for idx in splits.train_indices if clean_cpu[primary_nt].y[idx].item() == 0]
     train_malicious = [idx for idx in splits.train_indices if clean_cpu[primary_nt].y[idx].item() == 1]
 
-    def get_top_train_benign_targets(edge_type: Tuple[str, str, str], min_purity: float = 0.99) -> List[int]:
+    def get_top_train_benign_targets(
+        edge_type: Tuple[str, str, str],
+        benign_src: List[int],
+        mal_src: List[int],
+        min_purity: float = 0.99,
+    ) -> List[int]:
         if edge_type not in clean_cpu.edge_types:
             return []
         e_arr = clean_cpu[edge_type].edge_index.numpy()
         if e_arr.shape[1] == 0:
             return []
 
-        benign_mask = np.isin(e_arr[0], train_benign)
-        mal_mask = np.isin(e_arr[0], train_malicious)
+        benign_mask = np.isin(e_arr[0], benign_src)
+        mal_mask = np.isin(e_arr[0], mal_src)
 
         benign_targets = e_arr[1][benign_mask]
         mal_targets = e_arr[1][mal_mask]
@@ -114,21 +119,45 @@ def generate_structural_attack(
         valid = [int(idx) for idx in ranked if scores[idx] > 0][:20]
         return valid
 
-    top_ips = get_top_train_benign_targets((primary_nt, "resolves_to", "ip"))
+    # Map FQDN -> apex_domain if dual-tier hierarchical graph is active
+    fqdn_to_apex: Dict[int, int] = {}
+    sub_et = ("fqdn", "subdomain_of", "apex_domain")
+    if primary_nt == "fqdn" and sub_et in clean_cpu.edge_types and clean_cpu[sub_et].edge_index.numel() > 0:
+        sub_arr = clean_cpu[sub_et].edge_index.numpy()
+        for f_i, a_i in zip(sub_arr[0], sub_arr[1]):
+            fqdn_to_apex[int(f_i)] = int(a_i)
+
+    top_ips = get_top_train_benign_targets((primary_nt, "resolves_to", "ip"), train_benign, train_malicious)
     ns_src = "apex_domain" if ("apex_domain", "uses_ns", "nameserver") in clean_cpu.edge_types else primary_nt
     reg_src = "apex_domain" if ("apex_domain", "registered_by", "registrar") in clean_cpu.edge_types else primary_nt
-    top_ns = get_top_train_benign_targets((ns_src, "uses_ns", "nameserver")) if ns_src == primary_nt else []
-    top_regs = get_top_train_benign_targets((reg_src, "registered_by", "registrar")) if reg_src == primary_nt else []
-    top_certs = get_top_train_benign_targets((primary_nt, "uses_cert", "certificate"))
 
-    def inject_edges(edge_type: Tuple[str, str, str], rev_type: Tuple[str, str, str], target_pool: List[int]) -> None:
-        if not target_pool or edge_type not in attacked_data.edge_types:
+    if ns_src == "apex_domain" and fqdn_to_apex:
+        apex_benign = list({fqdn_to_apex[d] for d in train_benign if d in fqdn_to_apex})
+        apex_mal = list({fqdn_to_apex[d] for d in train_malicious if d in fqdn_to_apex})
+        controlled_apex = list({fqdn_to_apex[d] for d in controlled_domains if d in fqdn_to_apex})
+    else:
+        apex_benign, apex_mal, controlled_apex = train_benign, train_malicious, controlled_domains
+
+    top_ns = get_top_train_benign_targets((ns_src, "uses_ns", "nameserver"), apex_benign, apex_mal)
+    top_regs = get_top_train_benign_targets((reg_src, "registered_by", "registrar"), apex_benign, apex_mal)
+    top_certs = get_top_train_benign_targets((primary_nt, "uses_cert", "certificate"), train_benign, train_malicious)
+
+    def inject_edges(
+        edge_type: Tuple[str, str, str],
+        rev_type: Tuple[str, str, str],
+        target_pool: List[int],
+        src_nodes: List[int],
+    ) -> None:
+        if not target_pool or not src_nodes or edge_type not in attacked_data.edge_types:
             return
         cur_e = attacked_data[edge_type].edge_index.cpu()
         new_src = []
         new_dst = []
-        for m_idx in controlled_domains:
-            chosen = rng.choice(target_pool, size=min(budget, len(target_pool)), replace=False)
+        # MintA coordinated multi-instance anchor: share top-k benign hubs across controlled cohort
+        anchor_k = min(budget, len(target_pool))
+        shared_anchors = target_pool[:anchor_k]
+        for m_idx in src_nodes:
+            chosen = shared_anchors if len(shared_anchors) == anchor_k else rng.choice(target_pool, size=anchor_k, replace=False)
             for tgt in chosen:
                 new_src.append(m_idx)
                 new_dst.append(tgt)
@@ -153,15 +182,15 @@ def generate_structural_attack(
                     if rev_type in attacked_data.edge_types and hasattr(attacked_data[rev_type], "edge_weight"):
                         delattr(attacked_data[rev_type], "edge_weight")
 
-    # Inject edges across requested surfaces
+    # Inject edges across all 4 requested surfaces (supporting both flat domain and apex_domain)
     if "ip" in surfaces and top_ips:
-        inject_edges((primary_nt, "resolves_to", "ip"), ("ip", "rev_resolves_to", primary_nt), top_ips)
+        inject_edges((primary_nt, "resolves_to", "ip"), ("ip", "rev_resolves_to", primary_nt), top_ips, controlled_domains)
     if "nameserver" in surfaces and top_ns:
-        inject_edges((primary_nt, "uses_ns", "nameserver"), ("nameserver", "rev_uses_ns", primary_nt), top_ns)
+        inject_edges((ns_src, "uses_ns", "nameserver"), ("nameserver", "rev_uses_ns", ns_src), top_ns, controlled_apex)
     if "registrar" in surfaces and top_regs:
-        inject_edges((primary_nt, "registered_by", "registrar"), ("registrar", "rev_registered_by", primary_nt), top_regs)
+        inject_edges((reg_src, "registered_by", "registrar"), ("registrar", "rev_registered_by", reg_src), top_regs, controlled_apex)
     if "certificate" in surfaces and top_certs:
-        inject_edges((primary_nt, "uses_cert", "certificate"), ("certificate", "rev_uses_cert", primary_nt), top_certs)
+        inject_edges((primary_nt, "uses_cert", "certificate"), ("certificate", "rev_uses_cert", primary_nt), top_certs, controlled_domains)
 
     # Optional feature manipulation (resolved dynamically via named feature schema registry)
     if manipulate_features:
