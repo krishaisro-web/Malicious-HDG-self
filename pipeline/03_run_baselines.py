@@ -27,6 +27,7 @@ to establish comparative performance benchmarks and quantify the marginal gain o
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, List
@@ -67,6 +68,7 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true", help="Run in smoke test mode")
     parser.add_argument("--thin-client", action="store_true", help="Run with HP Thin Client profile")
     parser.add_argument("--config", type=str, default=None, help="Path to config YAML")
+    parser.add_argument("--device", type=str, default="cpu", help="Device for neural/graph baselines ('cpu', 'cuda', 'cuda:N')")
     parser.add_argument("--single-seed", type=int, default=None, help="Run single seed only")
     parser.add_argument("--max-domains", type=int, default=None, help="Cap total domains")
     parser.add_argument("--out-dir", type=str, default=None, help="Directory to save output tables and runs")
@@ -76,6 +78,14 @@ def main() -> None:
     init_thread_pool()
     cfg = load_config(args.config)
     paths = get_resolved_paths(cfg, is_fixture=args.fixture, is_smoke=args.smoke, root_dir=REPO_ROOT)
+
+    from src.hdg.device import resolve_device, setup_shared_gpu_environment
+    device = resolve_device(args.device)
+    if device.type == "cuda":
+        dev_idx = device.index if device.index is not None else 0
+        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
+        setup_shared_gpu_environment(dev_idx=dev_idx, memory_fraction=mem_frac, min_free_vram_gb=min_vram)
 
     if args.out_dir is not None:
         paths.results_dir = Path(args.out_dir)
@@ -311,7 +321,7 @@ def main() -> None:
                 need_rerun = True
         if need_rerun:
             epochs_cnn = 2 if (args.smoke or args.fixture) else 15
-            res_cnn, y_test, test_probs = run_1d_cnn_dga_baseline(df, splits, cfg, epochs=epochs_cnn, seed=s)
+            res_cnn, y_test, test_probs = run_1d_cnn_dga_baseline(df, splits, cfg, epochs=epochs_cnn, seed=s, device=device)
             y_pred = (test_probs >= res_cnn["threshold"]).astype(int)
             res_cnn["experiment_fingerprint"] = exp_fp
             res_cnn["predictions"] = {
@@ -327,11 +337,11 @@ def main() -> None:
         if base_graph is not None:
             epochs_graph_base = 3 if (args.smoke or args.fixture) else 30
             graph_specs = [
-                ("mlp_no_edges", "baseline_mlp_no_edges", lambda sg: run_mlp_no_edges_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
+                ("mlp_no_edges", "baseline_mlp_no_edges", lambda sg: run_mlp_no_edges_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s, device=device)),
                 ("gba_label_prop", "baseline_gba_label_prop", lambda sg: run_gba_label_prop_baseline(sg, splits, df, seed=s)),
                 ("svd_mf_embed", "baseline_svd_mf_embed", lambda sg: run_svd_mf_baseline(sg, splits, df, seed=s)),
-                ("mantis_bipartite", "baseline_mantis_bipartite", lambda sg: run_mantis_bipartite_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
-                ("hindom_metapath", "baseline_hindom_metapath", lambda sg: run_hindom_metapath_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s)),
+                ("mantis_bipartite", "baseline_mantis_bipartite", lambda sg: run_mantis_bipartite_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s, device=device)),
+                ("hindom_metapath", "baseline_hindom_metapath", lambda sg: run_hindom_metapath_baseline(sg, splits, df, cfg, epochs=epochs_graph_base, seed=s, device=device)),
             ]
             scaled_g = None
             for m_key, stg_name, fn_run in graph_specs:

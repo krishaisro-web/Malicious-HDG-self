@@ -104,24 +104,30 @@ class CharTransformerBranch(nn.Module):
         self.proj = nn.Linear(d_model, out_dim)
         self.norm = nn.LayerNorm(out_dim)
 
+    def _forward_chunk(self, cb: torch.Tensor, pos_ids: torch.Tensor) -> torch.Tensor:
+        pad_mask = (cb == 0)
+        all_pad = pad_mask.all(dim=1)
+        if all_pad.any():
+            pad_mask = pad_mask.clone()
+            pad_mask[all_pad, 0] = False
+        x = self.token_emb(cb) + self.pos_emb(pos_ids)
+        h = self.encoder(x, src_key_padding_mask=pad_mask)
+        valid_f = (~pad_mask).to(h.dtype).unsqueeze(-1)
+        pooled = (h * valid_f).sum(dim=1) / valid_f.sum(dim=1).clamp(min=1.0)
+        return F.gelu(self.norm(self.proj(pooled)))
+
     def forward(self, char_bytes: torch.Tensor) -> torch.Tensor:
+        from torch.utils.checkpoint import checkpoint
         n_total, seq_len = char_bytes.shape
         pos_ids = torch.arange(seq_len, device=char_bytes.device).unsqueeze(0)
         outs: List[torch.Tensor] = []
         for start in range(0, n_total, self.chunk_size):
             end = min(n_total, start + self.chunk_size)
             cb = char_bytes[start:end].long().clamp(0, 127)
-            pad_mask = (cb == 0)
-            # Ensure at least one non-pad token per row to avoid NaN in attention softmax
-            all_pad = pad_mask.all(dim=1)
-            if all_pad.any():
-                pad_mask = pad_mask.clone()
-                pad_mask[all_pad, 0] = False
-            x = self.token_emb(cb) + self.pos_emb(pos_ids)
-            h = self.encoder(x, src_key_padding_mask=pad_mask)
-            valid_f = (~pad_mask).to(h.dtype).unsqueeze(-1)
-            pooled = (h * valid_f).sum(dim=1) / valid_f.sum(dim=1).clamp(min=1.0)
-            outs.append(F.gelu(self.norm(self.proj(pooled))))
+            if self.training and torch.is_grad_enabled():
+                outs.append(checkpoint(self._forward_chunk, cb, pos_ids, use_reentrant=False))
+            else:
+                outs.append(self._forward_chunk(cb, pos_ids))
         return torch.cat(outs, dim=0)
 
 

@@ -65,6 +65,23 @@ OUT_DIR="${REPO_ROOT}/results/real_gpu"
 LOG_DIR="${OUT_DIR}/logs"
 CKPT_DIR="${REPO_ROOT}/artifacts/checkpoints/real_gpu"
 
+# Protect /home disk (21 GB free): redirect heavy artifacts to /data BEFORE mkdir
+if [ -d "/data/rohit-Malicious-HDG" ]; then
+    mkdir -p /data/rohit-Malicious-HDG/runs_real_gpu /data/rohit-Malicious-HDG/checkpoints_real_gpu /data/rohit-Malicious-HDG/processed_real
+    if [ ! -L "${OUT_DIR}/runs" ] && [ ! -d "${OUT_DIR}/runs" ]; then
+        mkdir -p "${OUT_DIR}"
+        ln -sfn /data/rohit-Malicious-HDG/runs_real_gpu "${OUT_DIR}/runs"
+    fi
+    if [ ! -L "${CKPT_DIR}" ] && [ ! -d "${CKPT_DIR}" ]; then
+        mkdir -p "${REPO_ROOT}/artifacts/checkpoints"
+        ln -sfn /data/rohit-Malicious-HDG/checkpoints_real_gpu "${CKPT_DIR}"
+    fi
+    if [ ! -L "${REPO_ROOT}/data/processed/real" ] && [ ! -d "${REPO_ROOT}/data/processed/real" ]; then
+        mkdir -p "${REPO_ROOT}/data/processed"
+        ln -sfn /data/rohit-Malicious-HDG/processed_real "${REPO_ROOT}/data/processed/real"
+    fi
+fi
+
 mkdir -p "${LOG_DIR}" "${OUT_DIR}/tables" "${OUT_DIR}/runs" "${OUT_DIR}/profile" "${OUT_DIR}/rpz" "${CKPT_DIR}"
 PIPELINE_LOG="${LOG_DIR}/pipeline_gpu_$(date +%Y%m%d_%H%M%S).log"
 exec > >(tee -a "${PIPELINE_LOG}") 2>&1
@@ -98,23 +115,6 @@ MEM_FRACTION="${HDG_GPU_MEMORY_FRACTION}"
 MIN_FREE_VRAM="${MIN_FREE_VRAM:-15.0}"
 export MIN_FREE_VRAM
 export MEM_FRACTION
-
-# Protect /home disk (21 GB free): redirect heavy artifacts to /data when available
-if [ -d "/data/rohit-Malicious-HDG" ]; then
-    mkdir -p /data/rohit-Malicious-HDG/runs_real_gpu /data/rohit-Malicious-HDG/checkpoints_real_gpu /data/rohit-Malicious-HDG/processed_real
-    if [ ! -L "${REPO_ROOT}/results/real_gpu/runs" ] && [ ! -d "${REPO_ROOT}/results/real_gpu/runs" ]; then
-        mkdir -p "${REPO_ROOT}/results/real_gpu"
-        ln -sfn /data/rohit-Malicious-HDG/runs_real_gpu "${REPO_ROOT}/results/real_gpu/runs"
-    fi
-    if [ ! -L "${REPO_ROOT}/artifacts/checkpoints/real_gpu" ] && [ ! -d "${REPO_ROOT}/artifacts/checkpoints/real_gpu" ]; then
-        mkdir -p "${REPO_ROOT}/artifacts/checkpoints"
-        ln -sfn /data/rohit-Malicious-HDG/checkpoints_real_gpu "${REPO_ROOT}/artifacts/checkpoints/real_gpu"
-    fi
-    if [ ! -L "${REPO_ROOT}/data/processed/real" ] && [ ! -d "${REPO_ROOT}/data/processed/real" ]; then
-        mkdir -p "${REPO_ROOT}/data/processed"
-        ln -sfn /data/rohit-Malicious-HDG/processed_real "${REPO_ROOT}/data/processed/real"
-    fi
-fi
 export CUBLAS_WORKSPACE_CONFIG="${CUBLAS_WORKSPACE_CONFIG:-:4096:8}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
@@ -211,7 +211,7 @@ fi
 # STAGE 5: Multi-Seed Baselines (TF-IDF, XGBoost, MLP, Single-Feature)
 # ------------------------------------------------------------------------------
 log "STAGE 5: Running Multi-Seed Baselines (identical splits)..."
-${PYTHON_BIN} -m pipeline.03_run_baselines --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+${PYTHON_BIN} -m pipeline.03_run_baselines --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
 success "Stage 5 (Baselines) PASSED."
 
 # ------------------------------------------------------------------------------
@@ -316,9 +316,13 @@ log " RPZ Output:           ${OUT_DIR}/rpz/"
 log " Checkpoints:          ${CKPT_DIR}"
 log "=========================================================================="
 
-BUNDLE_FILE="${REPO_ROOT}/results_real_gpu_bundle_$(date +%Y%m%d).tar.gz"
+if [ -d "/data/rohit-Malicious-HDG" ]; then
+    BUNDLE_FILE="/data/rohit-Malicious-HDG/results_real_gpu_bundle_$(date +%Y%m%d).tar.gz"
+else
+    BUNDLE_FILE="${REPO_ROOT}/results_real_gpu_bundle_$(date +%Y%m%d).tar.gz"
+fi
 log "Packaging GPU results into: ${BUNDLE_FILE}"
-tar -czf "${BUNDLE_FILE}" -C "${REPO_ROOT}" results/real_gpu/ artifacts/checkpoints/real_gpu/
+tar -chzf "${BUNDLE_FILE}" -C "${REPO_ROOT}" results/real_gpu/ artifacts/checkpoints/real_gpu/
 success "GPU Bundle created: ${BUNDLE_FILE}"
 
 log "=========================================================================="

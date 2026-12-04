@@ -152,7 +152,7 @@ def main() -> None:
         use_comp_gate = bool(m_cfg.get("use_completeness_gate", False))
         use_raw_skip = bool(m_cfg.get("use_raw_skip", False))
 
-        # Model A: Standard Undefended SAGEConv (use_gated_agg=False)
+        # Model A: Standard Undefended SAGEConv (use_gated_agg=False, use_raw_skip=False)
         print(f"  Training clean Standard SAGEConv model (Model A, Seed {s})...")
         torch.manual_seed(s)
         np.random.seed(s)
@@ -165,7 +165,7 @@ def main() -> None:
             use_char_cnn=use_char_cnn,
             char_cnn_dim=char_cnn_dim,
             use_completeness_gate=use_comp_gate,
-            use_raw_skip=use_raw_skip,
+            use_raw_skip=False,
         )
         eval_sage_clean, y_test, p_sage_clean, trained_sage = train_eval_gnn(
             model=model_sage, data=clean_scaled, splits=splits, df=df, epochs=train_epochs, patience=patience, device=device, seed=s

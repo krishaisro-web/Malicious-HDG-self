@@ -226,12 +226,14 @@ def run_mlp_no_edges_baseline(
     df: pd.DataFrame,
     cfg: Dict[str, Any],
     epochs: int = 30,
-    seed: int = 42
+    seed: int = 42,
+    device: Any = None,
 ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
     """Isolated Domain MLP baseline (HeteroGNN with use_edges=False)."""
     in_channels = {nt: scaled_data[nt].x.shape[1] for nt in scaled_data.node_types}
     m_cfg = cfg.get("model", {})
-    has_cb = hasattr(scaled_data["domain"], "char_bytes") and scaled_data["domain"].char_bytes is not None
+    p_nt = "fqdn" if "fqdn" in scaled_data.node_types else "domain"
+    has_cb = hasattr(scaled_data[p_nt], "char_bytes") and scaled_data[p_nt].char_bytes is not None
     model = HeteroGNN(
         metadata=scaled_data.metadata(),
         in_channels_dict=in_channels,
@@ -249,7 +251,8 @@ def run_mlp_no_edges_baseline(
         splits=splits,
         df=df,
         epochs=epochs,
-        seed=seed
+        seed=seed,
+        device=device,
     )
 
     return test_eval, y_test, test_probs
@@ -261,6 +264,7 @@ def run_1d_cnn_dga_baseline(
     cfg: Dict[str, Any],
     epochs: int = 15,
     seed: int = 42,
+    device: Any = None,
 ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
     """
     Prior Work 1D-CNN DGA Detector Baseline (PPT Slide 7).
@@ -276,7 +280,7 @@ def run_1d_cnn_dga_baseline(
     np.random.seed(seed)
 
     domains = df["domain"].astype(str).tolist()
-    char_bytes = torch.from_numpy(encode_domain_char_bytes(domains, max_len=64))
+    char_bytes = torch.as_tensor(encode_domain_char_bytes(domains, max_len=64))
     y_all = df["label"].to_numpy().astype(int)
 
     class _DGA1DCNN(nn.Module):
@@ -289,6 +293,8 @@ def run_1d_cnn_dga_baseline(
             return self.head(self.cnn(cb))
 
     model = _DGA1DCNN()
+    if device is not None:
+        model = model.to(device)
     opt = torch.optim.Adam(model.parameters(), lr=0.005, weight_decay=1e-4)
     tr_idx = torch.tensor(splits.train_indices, dtype=torch.long)
     va_idx = torch.tensor(splits.val_indices, dtype=torch.long)
@@ -304,20 +310,29 @@ def run_1d_cnn_dga_baseline(
         perm = tr_idx[torch.randperm(len(tr_idx))]
         for start in range(0, len(perm), batch_sz):
             b_idx = perm[start:start + batch_sz]
-            b_y = torch.tensor(y_all[b_idx.numpy()], dtype=torch.long)
+            b_cb = char_bytes[b_idx].to(device) if device is not None else char_bytes[b_idx]
+            b_y = torch.tensor(y_all[b_idx.numpy()], dtype=torch.long, device=device)
             opt.zero_grad(set_to_none=True)
-            loss = F.cross_entropy(model(char_bytes[b_idx]), b_y)
+            loss = F.cross_entropy(model(b_cb), b_y)
             loss.backward()
             opt.step()
 
         model.eval()
         with torch.no_grad():
-            v_probs = F.softmax(model(char_bytes[va_idx]), dim=-1)[:, 1].numpy()
+            v_chunks = []
+            for start in range(0, len(va_idx), batch_sz):
+                b_cb = char_bytes[va_idx[start:start + batch_sz]].to(device) if device is not None else char_bytes[va_idx[start:start + batch_sz]]
+                v_chunks.append(F.softmax(model(b_cb), dim=-1)[:, 1].cpu().numpy())
+            v_probs = np.concatenate(v_chunks)
             v_auc = evaluate_predictions(y_all[splits.val_indices], v_probs)["roc_auc"]
             if v_auc > best_auc:
                 best_auc = v_auc
                 best_val_probs = v_probs
-                best_test_probs = F.softmax(model(char_bytes[te_idx]), dim=-1)[:, 1].numpy()
+                t_chunks = []
+                for start in range(0, len(te_idx), batch_sz):
+                    b_cb = char_bytes[te_idx[start:start + batch_sz]].to(device) if device is not None else char_bytes[te_idx[start:start + batch_sz]]
+                    t_chunks.append(F.softmax(model(b_cb), dim=-1)[:, 1].cpu().numpy())
+                best_test_probs = np.concatenate(t_chunks)
 
     y_val = y_all[splits.val_indices]
     y_test = y_all[splits.test_indices]
@@ -444,6 +459,7 @@ def run_mantis_bipartite_baseline(
     cfg: Dict[str, Any],
     epochs: int = 30,
     seed: int = 42,
+    device: Any = None,
 ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
     """
     MANTIS-style Bipartite Domain-IP Graph Baseline (Deniz et al., IEEE S&P 2025).
@@ -484,6 +500,7 @@ def run_mantis_bipartite_baseline(
         lr_grid=None,
         loss_type="ce",
         seed=seed,
+        device=device,
     )
     return test_eval, y_test, test_probs
 
@@ -495,6 +512,7 @@ def run_hindom_metapath_baseline(
     cfg: Dict[str, Any],
     epochs: int = 30,
     seed: int = 42,
+    device: Any = None,
 ) -> Tuple[Dict[str, Any], np.ndarray, np.ndarray]:
     """
     HinDom / PDNS-Net Standard Heterogeneous Graph Baseline (Sun et al., RAID 2019).
@@ -523,5 +541,6 @@ def run_hindom_metapath_baseline(
         lr_grid=None,
         loss_type="ce",
         seed=seed,
+        device=device,
     )
     return test_eval, y_test, test_probs

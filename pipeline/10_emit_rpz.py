@@ -139,14 +139,15 @@ def main() -> None:
         ckpt_dir = paths.checkpoints_dir
         # Search multiple checkpoint directories in priority order:
         ckpt_search_dirs = []
-        gpu_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu"
-        if gpu_ckpt.exists():
-            ckpt_search_dirs.append(gpu_ckpt)
-        if ckpt_dir not in ckpt_search_dirs and ckpt_dir.exists():
+        if ckpt_dir.exists():
             ckpt_search_dirs.append(ckpt_dir)
-        real_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real"
-        if real_ckpt.exists() and real_ckpt not in ckpt_search_dirs:
-            ckpt_search_dirs.append(real_ckpt)
+        if not (args.fixture or args.smoke):
+            gpu_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu"
+            if gpu_ckpt.exists() and gpu_ckpt not in ckpt_search_dirs:
+                ckpt_search_dirs.append(gpu_ckpt)
+            real_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real"
+            if real_ckpt.exists() and real_ckpt not in ckpt_search_dirs:
+                ckpt_search_dirs.append(real_ckpt)
 
         for c_dir in ckpt_search_dirs:
             preferred_candidates = [

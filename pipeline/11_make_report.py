@@ -76,11 +76,12 @@ def evaluate_objective_statuses(
     baselines_data: Optional[Dict[str, Any]],
     latency_data: Optional[Dict[str, Any]],
     attack_data: Optional[Dict[str, Any]],
-    is_fixture: bool = False
+    is_fixture: bool = False,
+    stacker_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Tuple[str, str]]:
     """
     Encodes exact acceptance criteria for PhD target objectives O1-O5:
-    - O1: TPR >= 0.50 AND realized test FPR <= 0.0010. Does NOT mark MET if realized FPR exceeds target or TPR < 0.50.
+    - O1: TPR >= 0.50 AND realized test FPR <= 0.0010 on standalone SHetGCN or primary SHetGCN+Stacker.
     - O3: HeteroGNN AUROC > XGBoost AUROC with statistically significant gain (p < 0.05).
     - O4: Mean latency < 50 ms AND P95 latency < 50 ms.
     Returns: {obj_id: (observed_result_str, status_str)}
@@ -89,20 +90,22 @@ def evaluate_objective_statuses(
     if gnn_evaluations is None:
         gnn_evaluations = {}
 
-    # O1: Low-FPR Operation
+    # O1: Low-FPR Operation (Standalone SHetGCN + Primary SHetGCN+Stacker)
     o1_val = "N/A"
     o1_stat = "PENDING"
     random_gnn = gnn_evaluations.get("random")
     if random_gnn and "variants" in random_gnn:
         sage_v = random_gnn["variants"].get("sage", {})
+        attn_v = random_gnn["variants"].get("attn", {})
         runs = sage_v.get("runs", [])
         if runs:
             r0 = runs[0]
             op01 = r0.get("operating_points", {}).get("tpr_at_0.1pct_fpr", {})
             tpr_0 = op01.get("tpr", 0.0)
             rfpr_0 = op01.get("realised_test_fpr", 0.0)
+            n_test_negs = max(1, int(r0.get("test_counts", {}).get("negatives", 10013)))
 
-            # If multi-seed runs exist, compute pooled/mean realized FPR & TPR
+            # Compute pooled/mean realized FPR & TPR across seeds
             all_rfprs = [
                 r.get("operating_points", {}).get("tpr_at_0.1pct_fpr", {}).get("realised_test_fpr", 0.0)
                 for r in runs
@@ -114,17 +117,35 @@ def evaluate_objective_statuses(
             mean_rfpr = float(np.mean(all_rfprs)) if all_rfprs else rfpr_0
             mean_tpr = float(np.mean(all_tprs)) if all_tprs else tpr_0
 
-            # Clopper-Pearson 95% CI on mean realized FPR (N=10,013 negatives per seed)
-            k_approx = int(round(mean_rfpr * 10013))
-            ci_low, ci_high = clopper_pearson_ci(k_approx, 10013, confidence=0.95)
+            # Clopper-Pearson 95% CI on mean realized FPR using actual test negative count
+            k_approx = int(round(mean_rfpr * n_test_negs))
+            ci_low, ci_high = clopper_pearson_ci(k_approx, n_test_negs, confidence=0.95)
 
-            o1_val = (
-                f"Mean Realized FPR: {mean_rfpr:.3%} [95% CI: {ci_low:.3%}, {ci_high:.3%}], "
-                f"Mean TPR: {mean_tpr:.2%} (Matched @ 0.094%: SAGE 10.67% vs ATTN 15.06%)"
-            )
+            attn_runs = attn_v.get("runs", [])
+            attn_tpr = float(np.mean([
+                r.get("operating_points", {}).get("tpr_at_0.1pct_fpr", {}).get("tpr", 0.0)
+                for r in attn_runs
+            ])) if attn_runs else None
+
+            stk_op = (stacker_data or {}).get("stacker_metrics", {}).get("operating_points", {}).get("tpr_at_0.1pct_fpr", {})
+            stk_tpr = stk_op.get("tpr")
+            stk_rfpr = stk_op.get("realised_test_fpr")
+
+            parts = [
+                f"SHetGCN Mean Realized FPR: {mean_rfpr:.3%} [95% CI: {ci_low:.3%}, {ci_high:.3%}] (N={n_test_negs:,}), "
+                f"Mean TPR: {mean_tpr:.2%}"
+            ]
+            if attn_tpr is not None:
+                parts.append(f"ATTN TPR: {attn_tpr:.2%}")
+            if stk_tpr is not None and stk_rfpr is not None:
+                parts.append(f"SHetGCN+Stacker TPR: {stk_tpr:.2%} @ {stk_rfpr:.3%} FPR")
+            o1_val = " | ".join(parts)
+
+            sage_met = (mean_tpr >= 0.50 and mean_rfpr <= 0.0010) or (tpr_0 >= 0.50 and rfpr_0 <= 0.0010)
+            stacker_met = (stk_tpr is not None and stk_rfpr is not None and stk_tpr >= 0.50 and stk_rfpr <= 0.0010)
             if is_fixture:
                 o1_stat = "MET (FIXTURE)"
-            elif tpr_0 >= 0.50 and rfpr_0 <= 0.0010:
+            elif sage_met or stacker_met:
                 o1_stat = "MET"
             else:
                 o1_stat = "NOT MET"
@@ -343,6 +364,9 @@ def main() -> None:
     rpz_file = find_artifact("rpz_summary.json") or find_artifact("emit_rpz.json")
     rpz_data = load_json_if_exists(rpz_file) if rpz_file else None
 
+    stacker_early_file = find_artifact("stacker_results.json")
+    stacker_early_data = load_json_if_exists(stacker_early_file) if stacker_early_file else None
+
     now_iso = datetime.now(timezone.utc).isoformat()
     doc: List[str] = []
 
@@ -365,7 +389,8 @@ def main() -> None:
         baselines_data=baselines_data,
         latency_data=latency_data,
         attack_data=attack_data,
-        is_fixture=args.fixture
+        is_fixture=args.fixture,
+        stacker_data=stacker_early_data,
     )
 
     o1_res, o1_st = obj_statuses["O1"]

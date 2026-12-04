@@ -150,14 +150,15 @@ def main() -> None:
     else:
         # Search multiple checkpoint directories in priority order:
         ckpt_search_dirs = []
-        gpu_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu"
-        if gpu_ckpt.exists():
-            ckpt_search_dirs.append(gpu_ckpt)
-        if ckpt_dir not in ckpt_search_dirs and ckpt_dir.exists():
+        if ckpt_dir.exists():
             ckpt_search_dirs.append(ckpt_dir)
-        real_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real"
-        if real_ckpt.exists() and real_ckpt not in ckpt_search_dirs:
-            ckpt_search_dirs.append(real_ckpt)
+        if not (args.fixture or args.smoke):
+            gpu_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu"
+            if gpu_ckpt.exists() and gpu_ckpt not in ckpt_search_dirs:
+                ckpt_search_dirs.append(gpu_ckpt)
+            real_ckpt = REPO_ROOT / "artifacts" / "checkpoints" / "real"
+            if real_ckpt.exists() and real_ckpt not in ckpt_search_dirs:
+                ckpt_search_dirs.append(real_ckpt)
 
         for c_dir in ckpt_search_dirs:
             preferred = [
@@ -385,10 +386,10 @@ def main() -> None:
         torch.set_num_threads(1)
         stacker_obj = None
         stk_payload = None
-        for cand_stk in (
-            REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu" / "stacker_random_seed_42.pkl",
-            paths.checkpoints_dir / "stacker_random_seed_42.pkl",
-        ):
+        stk_cands = [paths.checkpoints_dir / "stacker_random_seed_42.pkl"]
+        if not (args.fixture or args.smoke):
+            stk_cands.append(REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu" / "stacker_random_seed_42.pkl")
+        for cand_stk in stk_cands:
             if cand_stk.exists():
                 try:
                     import pickle

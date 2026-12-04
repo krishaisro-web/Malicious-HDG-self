@@ -239,6 +239,7 @@ def train_eval_gnn(
     use_group_dro: bool = False,
     dro_eta: float = 0.05,
     drop_drift_shortcuts: bool = False,
+    drop_rdap_age_shortcuts: bool = False,
     co_primary_cross_source: bool = False,
     loss_type: str = "ce",
     focal_alpha: float = 0.75,
@@ -305,19 +306,27 @@ def train_eval_gnn(
 
     primary_nt = get_primary_domain_node_type(data)
 
-    if drop_drift_shortcuts:
+    if drop_drift_shortcuts or drop_rdap_age_shortcuts:
         data = data.clone()
-        miss_idx = get_feature_indices(primary_nt, group="missingness", dim=data[primary_nt].x.shape[1])
-        if miss_idx:
+        mask_idx: List[int] = []
+        if drop_drift_shortcuts:
+            mask_idx.extend(get_feature_indices(primary_nt, group="missingness", dim=data[primary_nt].x.shape[1]))
+        if drop_rdap_age_shortcuts:
+            mask_idx.extend(get_feature_indices(primary_nt, group="rdap_age", dim=data[primary_nt].x.shape[1]))
+        if mask_idx:
             data[primary_nt].x = data[primary_nt].x.clone()
-            data[primary_nt].x[:, miss_idx] = 0.0
+            data[primary_nt].x[:, mask_idx] = 0.0
         if eval_data is not None:
             eval_data = eval_data.clone()
             ev_nt = get_primary_domain_node_type(eval_data)
-            e_miss = get_feature_indices(ev_nt, group="missingness", dim=eval_data[ev_nt].x.shape[1])
-            if e_miss:
+            e_mask: List[int] = []
+            if drop_drift_shortcuts:
+                e_mask.extend(get_feature_indices(ev_nt, group="missingness", dim=eval_data[ev_nt].x.shape[1]))
+            if drop_rdap_age_shortcuts:
+                e_mask.extend(get_feature_indices(ev_nt, group="rdap_age", dim=eval_data[ev_nt].x.shape[1]))
+            if e_mask:
                 eval_data[ev_nt].x = eval_data[ev_nt].x.clone()
-                eval_data[ev_nt].x[:, e_miss] = 0.0
+                eval_data[ev_nt].x[:, e_mask] = 0.0
 
     model = model.to(device)
     data = data.to(device)

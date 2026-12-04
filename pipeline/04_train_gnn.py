@@ -496,6 +496,7 @@ def main() -> None:
                 use_group_dro=bool(tr_cfg.get("use_group_dro", False)) and is_source_shift,
                 dro_eta=float(tr_cfg.get("dro_eta", 0.05)),
                 drop_drift_shortcuts=bool(tr_cfg.get("drop_drift_shortcuts_on_shift", False)) and is_source_shift,
+                drop_rdap_age_shortcuts=bool(is_time_split and args.temporal_axis == "t_reg"),
                 co_primary_cross_source=bool(tr_cfg.get("co_primary_cross_source", False)) and is_source_shift,
                 loss_type=str(args.loss_type or tr_cfg.get("loss_type", "ce")),
                 focal_alpha=float(tr_cfg.get("focal_alpha", 0.75)),

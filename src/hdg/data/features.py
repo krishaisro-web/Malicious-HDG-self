@@ -46,9 +46,9 @@ DOMAIN_NON_LEXICAL_SCHEMA: List[Tuple[str, Tuple[str, ...]]] = [
     ("ttl_ratio", ("non_lexical", "controllable")),
     # RDAP Lifecycle & Age (4)
     ("no_rdap", ("non_lexical", "missingness")),
-    ("domain_age_days_log", ("non_lexical",)),
-    ("is_fresh_lt_30d", ("non_lexical",)),
-    ("is_established_gt_365d", ("non_lexical",)),
+    ("domain_age_days_log", ("non_lexical", "rdap_age")),
+    ("is_fresh_lt_30d", ("non_lexical", "rdap_age")),
+    ("is_established_gt_365d", ("non_lexical", "rdap_age")),
     # TLS Security Posture (5)
     ("no_tls", ("non_lexical", "missingness")),
     ("tls_cert_count", ("non_lexical", "controllable")),

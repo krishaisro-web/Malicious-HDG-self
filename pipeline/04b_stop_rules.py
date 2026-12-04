@@ -41,15 +41,23 @@ from src.hdg.training.stacker import (
 from src.hdg.training.train import fine_tune_pauc_gnn
 
 
-def _resolve_checkpoint(paths: Any, split_type: str, explicit_ckpt: Optional[str]) -> Optional[Path]:
+def _resolve_checkpoint(
+    paths: Any,
+    split_type: str,
+    explicit_ckpt: Optional[str],
+    is_isolated: bool = False,
+) -> Optional[Path]:
     if explicit_ckpt:
         p = Path(explicit_ckpt)
         return p if p.exists() else None
-    search_dirs = [
-        REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu",
-        paths.checkpoints_dir,
-        REPO_ROOT / "artifacts" / "checkpoints" / "real",
-    ]
+    if is_isolated:
+        search_dirs = [paths.checkpoints_dir]
+    else:
+        search_dirs = [
+            paths.checkpoints_dir,
+            REPO_ROOT / "artifacts" / "checkpoints" / "real_gpu",
+            REPO_ROOT / "artifacts" / "checkpoints" / "real",
+        ]
     for d in search_dirs:
         if not d.exists():
             continue
@@ -107,7 +115,12 @@ def main() -> None:
     print("[STOP RULES] Evaluating Hybrid Embedding Stacker & Chunked CVaR pAUC Fine-Tuning (RFC-002 Pillars 4-5)...")
 
     processed_exists = (paths.processed_dir / "heterodata.pt").exists()
-    ckpt_path = _resolve_checkpoint(paths, args.split_type, args.checkpoint)
+    ckpt_path = _resolve_checkpoint(
+        paths,
+        args.split_type,
+        args.checkpoint,
+        is_isolated=bool(args.fixture or args.smoke),
+    )
 
     if not processed_exists or ckpt_path is None:
         reason = "processed graph missing" if not processed_exists else "no saved GNN seed-42 checkpoint found"
