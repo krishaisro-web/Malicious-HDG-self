@@ -76,7 +76,7 @@ def run_preflight_checks(
     device_str: str = "cpu",
     out_dir: str = "results/real_gpu",
     graph_path: str = "data/processed/real/heterodata.pt",
-    mem_fraction: float = 0.95,
+    mem_fraction: Any = "auto",
     min_free_vram_gb: float = 10.0,
 ) -> Dict[str, Any]:
     """Execute complete suite of pre-flight checks."""
@@ -212,6 +212,7 @@ def run_preflight_checks(
 
             node_counts = {ntype: real_data[ntype].num_nodes for ntype in real_data.node_types}
             edge_counts = {f"{et[0]}-{et[1]}-{et[2]}": real_data[et].edge_index.size(1) for et in real_data.edge_types}
+            p_nt = "fqdn" if "fqdn" in real_data.node_types else ("domain" if "domain" in real_data.node_types else real_data.node_types[0])
 
             profile_entry: Dict[str, Any] = {
                 "status": "PASS",
@@ -220,24 +221,34 @@ def run_preflight_checks(
                 "total_nodes": sum(node_counts.values()),
                 "total_edges": sum(edge_counts.values()),
                 "node_counts": node_counts,
-                "domain_features_shape": list(real_data["domain"].x.shape) if hasattr(real_data["domain"], "x") else None,
+                "primary_node_type": p_nt,
+                "domain_features_shape": list(real_data[p_nt].x.shape) if hasattr(real_data[p_nt], "x") else None,
             }
 
-            # If device is CUDA, profile single-pass memory and transfer
+            # If device is CUDA and ample headroom exists, verify transfer; otherwise skip heavy copy in preflight
             if device.type == "cuda":
-                t_transfer_start = time.time()
-                real_data_dev = real_data.to(device)
-                transfer_sec = time.time() - t_transfer_start
-                mem_after_transfer = get_gpu_memory_info(device)
+                mem_before = get_gpu_memory_info(device)
+                if mem_before["free_gb"] >= 25.0:
+                    t_transfer_start = time.time()
+                    real_data_dev = real_data.to(device)
+                    transfer_sec = time.time() - t_transfer_start
+                    mem_after_transfer = get_gpu_memory_info(device)
 
-                profile_entry["cuda_transfer_seconds"] = round(transfer_sec, 3)
-                profile_entry["vram_allocated_gb"] = mem_after_transfer["allocated_gb"]
-                profile_entry["vram_reserved_gb"] = mem_after_transfer["reserved_gb"]
-                profile_entry["vram_headroom_gb"] = mem_after_transfer["free_gb"]
-                profile_entry["transferred_node_types"] = len(real_data_dev.node_types)
-                del real_data_dev
-                torch.cuda.empty_cache()
+                    profile_entry["cuda_transfer_seconds"] = round(transfer_sec, 3)
+                    profile_entry["vram_allocated_gb"] = mem_after_transfer["allocated_gb"]
+                    profile_entry["vram_reserved_gb"] = mem_after_transfer["reserved_gb"]
+                    profile_entry["vram_headroom_gb"] = mem_after_transfer["free_gb"]
+                    profile_entry["transferred_node_types"] = len(real_data_dev.node_types)
+                    del real_data_dev
+                    torch.cuda.empty_cache()
+                else:
+                    profile_entry["cuda_transfer_skipped"] = (
+                        f"Free VRAM {mem_before['free_gb']:.2f} GB < 25.0 GB preflight copy threshold; deferred to training."
+                    )
 
+            del real_data
+            import gc
+            gc.collect()
             results["checks"]["real_graph_profiling"] = profile_entry
         except Exception as e:
             results["checks"]["real_graph_profiling"] = {
@@ -270,7 +281,7 @@ def main() -> None:
     parser.add_argument("--device", type=str, default="cpu", help="Device to verify ('cpu' or 'cuda')")
     parser.add_argument("--out-dir", type=str, default="results/real_gpu", help="Directory for verification report")
     parser.add_argument("--graph-path", type=str, default="data/processed/real/heterodata.pt", help="Path to real graph")
-    parser.add_argument("--mem-fraction", type=float, default=float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35")), help="GPU memory fraction cap (default: 0.35)")
+    parser.add_argument("--mem-fraction", type=str, default=os.environ.get("HDG_GPU_MEMORY_FRACTION", "auto"), help="GPU memory fraction cap or 'auto' (default: auto)")
     parser.add_argument("--min-free-vram", type=float, default=float(os.environ.get("MIN_FREE_VRAM", "15.0")), help="Minimum required free VRAM in GB (default: 15.0)")
 
     args = parser.parse_args()

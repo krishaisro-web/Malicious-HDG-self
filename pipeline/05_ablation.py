@@ -105,7 +105,7 @@ def main() -> None:
     is_cuda = (device.type == "cuda")
     if is_cuda:
         dev_idx = device.index if device.index is not None else 0
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        mem_frac = os.environ.get("HDG_GPU_MEMORY_FRACTION", "auto")
         min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(dev_idx=dev_idx, memory_fraction=mem_frac, min_free_vram_gb=min_vram)
 

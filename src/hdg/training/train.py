@@ -420,7 +420,8 @@ def train_eval_gnn(
     # --- Phase 2: Atomic State Checkpoint Resumption & Fingerprint Gate ---
     if resume and state_ckpt_path is not None and state_ckpt_path.exists():
         try:
-            resumed_ckpt = torch.load(state_ckpt_path, map_location=device, weights_only=False)
+            # Load checkpoint to CPU first so best_weights does not occupy GPU VRAM unnecessarily
+            resumed_ckpt = torch.load(state_ckpt_path, map_location="cpu", weights_only=False)
             cached_fp = resumed_ckpt.get("experiment_fingerprint")
             
             # Require exact fingerprint match if an experiment fingerprint was supplied
@@ -690,31 +691,44 @@ def train_eval_gnn(
     with torch.no_grad():
         final_out, _, _ = _forward_model(model, data, edge_weight_dict, char_bytes, lex_x=lex_x, grl_lambda=0.0)
         val_logits_np = final_out[val_idx].cpu().numpy()
+        test_true = y_all[test_idx].cpu().numpy()
 
         if eval_data is not None:
-            eval_data = eval_data.to(device)
+            # Precompute AdaBN source statistics before freeing training graph from VRAM
+            src_mu = src_std = active_src_cols = None
             if drop_drift_shortcuts and len(train_idx) > 1 and len(test_idx) > 1:
-                # Unlabeled target-domain moment alignment (AdaBN-style): zero target labels accessed
-                ev_nt = get_primary_domain_node_type(eval_data)
                 src_x = data[primary_nt].x[train_idx]
+                src_mu = src_x.mean(dim=0, keepdim=True).cpu()
+                src_std = src_x.std(dim=0, keepdim=True).clamp(min=1e-4).cpu()
+                active_src_cols = (src_x.std(dim=0, keepdim=True) > 1e-4).cpu()
+                del src_x
+
+            # Free training graph from VRAM before staging temporal eval_data onto GPU
+            del final_out, data, edge_weight_dict, char_bytes, lex_x, y_all, train_idx, val_idx
+            import gc
+            gc.collect()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
+
+            eval_data = eval_data.to(device)
+            if src_mu is not None and src_std is not None and active_src_cols is not None:
+                ev_nt = get_primary_domain_node_type(eval_data)
                 tgt_x = eval_data[ev_nt].x[test_idx]
-                src_mu = src_x.mean(dim=0, keepdim=True)
-                src_std = src_x.std(dim=0, keepdim=True).clamp(min=1e-4)
                 tgt_mu = tgt_x.mean(dim=0, keepdim=True)
                 tgt_std = tgt_x.std(dim=0, keepdim=True).clamp(min=1e-4)
-                active_cols = (src_x.std(dim=0, keepdim=True) > 1e-4) & (tgt_x.std(dim=0, keepdim=True) > 1e-4)
-                aligned_tgt = ((tgt_x - tgt_mu) / tgt_std) * src_std + src_mu
+                active_cols = active_src_cols.to(device) & (tgt_x.std(dim=0, keepdim=True) > 1e-4)
+                aligned_tgt = ((tgt_x - tgt_mu) / tgt_std) * src_std.to(device) + src_mu.to(device)
                 eval_data[ev_nt].x = eval_data[ev_nt].x.clone()
                 eval_data[ev_nt].x[test_idx] = torch.where(active_cols, aligned_tgt, tgt_x)
+                del tgt_x, tgt_mu, tgt_std, active_cols, aligned_tgt, src_mu, src_std, active_src_cols
             ev_ew, ev_cb = _extract_graph_aux_inputs(eval_data)
             ev_lex = _extract_lex_x(eval_data)
             test_out, _, _ = _forward_model(model, eval_data, ev_ew, ev_cb, lex_x=ev_lex, grl_lambda=0.0)
             test_logits_np = test_out[test_idx].cpu().numpy()
-            del test_out
+            del test_out, eval_data, ev_ew, ev_cb, ev_lex, test_idx
         else:
             test_logits_np = final_out[test_idx].cpu().numpy()
-        test_true = y_all[test_idx].cpu().numpy()
-        del final_out
+            del final_out, data, edge_weight_dict, char_bytes, lex_x, y_all, train_idx, val_idx, test_idx
         if device.type == "cuda":
             torch.cuda.empty_cache()
 

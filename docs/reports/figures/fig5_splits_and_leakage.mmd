@@ -1,0 +1,38 @@
+flowchart LR
+  fullGraph["Full 9.31L Heterogeneous Graph\n(930k Domains, ~12.7M Edges)"]
+
+  subgraph splits["Four Partition Protocols"]
+    direction TB
+    spRand["Random Split\n(Multi-Seed 42, 1337, 2024, 777, 999)"]
+    spTime["Temporal Holdout\n(Strict Cutoffs on t_reg and sourced_on)"]
+    spGroup["Bipartite Group Split\n(Disjoint Infrastructure Components)"]
+    spApex["Apex Cluster Split\n(Hold Out Whole e2LD Apex Families)"]
+  end
+
+  subgraph isolation["Zero-Leakage Isolation Guards"]
+    direction TB
+    topoMask["Vectorised Tensor Masking\n(~is_domain_test[edge[0]])"]
+    trainStd["TrainOnlyStandardizer\n(Fit Mean/Var Exclusively on Train Split)"]
+    iifFreeze["Frozen Train-Only IIF Weights\nand Registrar Entropy"]
+    calHold["Disjoint 50/50 Split:\nValidation (cal) vs Certification (cert)"]
+  end
+
+  subgraph evalOut["Certified Evaluation Output"]
+    direction TB
+    tempCal["Temperature Scaling\n(Fitted Strictly on cal_indices)"]
+    certEval["Threshold Search and Certification\n(Unbiased cert_indices)"]
+  end
+
+  fullGraph --> spRand & spTime & spGroup & spApex
+  spRand & spTime & spGroup & spApex --> topoMask --> trainStd --> iifFreeze --> calHold
+  calHold --> tempCal --> certEval
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.5px
+
+  class fullGraph neutral
+  class spRand,spTime,spGroup,spApex blueSoft
+  class topoMask,trainStd,iifFreeze,calHold amberSoft
+  class tempCal,certEval greenSoft

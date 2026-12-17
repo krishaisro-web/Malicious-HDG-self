@@ -1,0 +1,35 @@
+flowchart TB
+  subgraph iso["Isolated Detection Paradigms"]
+    direction LR
+    domQuery["Raw Domain String\nand DNS Query"]
+    lexModel["Lexical Classifiers\n(TF-IDF, CharCNN, Dom-BERT-Lite)"]
+    tabModel["Flat Tabular Ensembles\n(XGBoost, MLP)"]
+    evadeRisk["Vulnerable to Mimicked Strings\nand Obfuscated Features"]
+    domQuery --> lexModel --> evadeRisk
+    domQuery --> tabModel --> evadeRisk
+  end
+
+  subgraph rel["Malicious-HDG Relational Graph Defence"]
+    direction LR
+    fqdnNode["Target FQDN Node\n(30D Features + 64B ASCII)"]
+    apexTier["Apex Parent Tier\n(e2LD Co-Hosted Signals)"]
+    infraHubs["Shared Infrastructure\n(IP, NS, ASN, Registrar, Cert)"]
+    iifGate["Inverse Infra Frequency\nand Completeness Gate"]
+    guardLayer["GNNGuard Cosine Pruning\n(Threshold 0.1)"]
+    certDecision["Calibrated Risk Score\nand BIND RPZ Block"]
+    fqdnNode --> apexTier --> iifGate
+    fqdnNode --> infraHubs --> iifGate
+    iifGate --> guardLayer --> certDecision
+  end
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+  classDef redSoft fill:#FFCDC2,stroke:#FF7556,color:#0F172A,stroke-width:1.5px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.5px
+
+  class domQuery,lexModel,tabModel neutral
+  class evadeRisk redSoft
+  class fqdnNode,apexTier,infraHubs blueSoft
+  class iifGate,guardLayer amberSoft
+  class certDecision greenSoft

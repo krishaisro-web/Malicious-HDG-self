@@ -93,7 +93,7 @@ def main() -> None:
 
     device = resolve_device(args.device)
     if device.type == "cuda":
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        mem_frac = os.environ.get("HDG_GPU_MEMORY_FRACTION", "auto")
         min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(
             dev_idx=(device.index if device.index is not None else 0),
@@ -111,6 +111,17 @@ def main() -> None:
 
     pauc_out_file = tables_dir / "pauc_finetune_results.json"
     stacker_out_file = tables_dir / "stacker_results.json"
+
+    if not args.force and pauc_out_file.exists() and stacker_out_file.exists():
+        try:
+            with open(stacker_out_file, "r", encoding="utf-8") as f_s, open(pauc_out_file, "r", encoding="utf-8") as f_p:
+                s_prev = json.load(f_s)
+                p_prev = json.load(f_p)
+            if not str(s_prev.get("status", "")).startswith("BLOCKED") and not str(p_prev.get("status", "")).startswith("BLOCKED"):
+                print("  [RESUME] Skipping already completed Stage 4e stop rules (stacker_results.json & pauc_finetune_results.json exist).")
+                return
+        except Exception:
+            pass
 
     print("[STOP RULES] Evaluating Hybrid Embedding Stacker & Chunked CVaR pAUC Fine-Tuning (RFC-002 Pillars 4-5)...")
 
@@ -227,6 +238,11 @@ def main() -> None:
         base_logits_np = base_logits.cpu().numpy()
         emb_np = penult_emb.cpu().numpy()
 
+    # Release Stage 4e embedding-extraction GPU tensors before XGBoost + pAUC fine-tuning
+    del scaled_dev, ew_dict, char_bytes, lex_x, base_logits, penult_emb
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
     y_val = y_all[splits.val_indices]
     y_test = y_all[splits.test_indices]
     tr_cfg = cfg.get("model", {}).get("training", {})
@@ -303,9 +319,12 @@ def main() -> None:
         json.dump(stacker_result, f, indent=2)
     print(f"  [STOP RULE] Hybrid Stacker -> {stacker_result['status']} (F1={stack_metrics['f1']:.4f}, Δ@0.1%FPR={stacker_stop['delta_tpr']:+.4f})")
 
-    # 2. Chunked CVaR Top-K pAUC Fine-Tuning
+    # 2. Chunked CVaR Top-K pAUC Fine-Tuning (move base_model off GPU first)
     ft_epochs = 5 if (args.smoke or args.fixture) else 30
-    ft_model = deepcopy(base_model).to(device)
+    ft_model = deepcopy(base_model.cpu()).to(device)
+    del base_model
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
     ft_eval, _, ft_test_probs, _ = fine_tune_pauc_gnn(
         model=ft_model,
         data=scaled_data,

@@ -1,0 +1,42 @@
+flowchart LR
+  subgraph prep["Stages 00 to 02: Audit and Graph Construction"]
+    direction TB
+    s00["Stages 00a-00c: System, VRAM\nand Device Parity Preflight"]
+    s01["Stage 01: Parse 9.3L\nDomainRadar v2 Records"]
+    s00b["Stage 00b: Shortcut and\nMissingness Audit"]
+    s02["Stage 02: Vectorised HIN Build\n(/data Symlinks Before mkdir)"]
+    s00 --> s01 --> s00b --> s02
+  end
+
+  subgraph train["Stages 03 to 04: Multi-Split Training (Strict FP32 A100)"]
+    direction TB
+    s03["Stage 03: Multi-Seed Baselines\n(--device GPU/CPU, 11 Models)"]
+    s04a["Stage 04a: GNN Random Split\n(5 Seeds + Calibration)"]
+    s04b["Stage 04b-d: Temporal (t_reg),\nGroup and Apex-Cluster Splits"]
+    s04s["Stage 04e: Stop Rules\n(XGB Stacker + CVaR pAUC)"]
+    s03 --> s04a --> s04b --> s04s
+  end
+
+  subgraph eval["Stages 05 to 11: Robustness, Serving and Firewall"]
+    direction TB
+    s05["Stage 05: Topological and\nFeature Ablations (GPU)"]
+    s06["Stage 06: 4-Surface MintA\nAttacks vs GNNGuard"]
+    s07["Stage 07: Full-Stack CPU [5, 2]\nEgo-Subgraph Latency (<10 ms)"]
+    s08["Stages 08-09: Provenance, AdaBN\nand TrafficStream EWC+Replay"]
+    s10["Stages 10-11: Clopper-Pearson + Isotonic\n0.1% FPR RPZ and .tar.gz"]
+    s05 --> s06 --> s07 --> s08 --> s10
+  end
+
+  prep --> train --> eval
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef violetSoft fill:#DCCCFF,stroke:#874FFF,color:#0F172A,stroke-width:1.5px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.5px
+
+  class s00,s01,s00b neutral
+  class s02,s04a,s04b blueSoft
+  class s03,s04s violetSoft
+  class s05,s06,s07,s08 amberSoft
+  class s10 greenSoft

@@ -149,16 +149,38 @@ def check_vram_available(
         return False
 
 
+def resolve_gpu_memory_fraction(
+    memory_fraction: Optional[Union[float, str]],
+    free_bytes: int,
+    total_bytes: int,
+    max_cap: float = 0.95,
+) -> float:
+    """
+    Resolve GPU per-process memory fraction dynamically or from explicit numeric input.
+
+    When memory_fraction is None or 'auto', allocates up to max_cap (default 95%)
+    of currently free VRAM relative to total device VRAM.
+    """
+    if memory_fraction is None or str(memory_fraction).strip().lower() == "auto":
+        if total_bytes <= 0:
+            return max_cap
+        live_free_ratio = float(free_bytes) / float(total_bytes)
+        return round(min(max_cap, max(0.10, live_free_ratio * max_cap)), 4)
+    val = float(memory_fraction)
+    return min(0.98, max(0.05, val))
+
+
 def setup_shared_gpu_environment(
     dev_idx: int = 0,
-    memory_fraction: float = 0.95,
+    memory_fraction: Optional[Union[float, str]] = "auto",
     min_free_vram_gb: float = 10.0,
 ) -> Dict[str, Any]:
     """
     Configure GPU environment safeguards adhering to Constraint #8.
 
-    Caps memory fraction to 95% (~75.3 GB on dedicated A100-80GB) or respects HDG_GPU_MEMORY_FRACTION,
-    and verifies dynamic free VRAM prior to execution.
+    Supports dynamic 'auto' sizing (up to 95% of currently free VRAM on dedicated
+    or shared A100 GPUs) as well as explicit numeric fractions via memory_fraction
+    or HDG_GPU_MEMORY_FRACTION, and verifies dynamic free VRAM prior to execution.
     """
     if not torch.cuda.is_available():
         raise RuntimeError("setup_shared_gpu_environment called but CUDA is not available.")
@@ -189,9 +211,15 @@ def setup_shared_gpu_environment(
             f"Minimum required: {effective_min_free:.2f} GB. Aborting to avoid OOM collision."
         )
 
-    # 4. Cap per-process memory allocation (allow environment override for dedicated servers)
+    # 4. Cap per-process memory allocation (dynamically size when 'auto' or override via env)
     env_mem_frac = os.environ.get("HDG_GPU_MEMORY_FRACTION")
-    effective_mem_frac = float(env_mem_frac) if env_mem_frac is not None else memory_fraction
+    raw_frac = env_mem_frac if env_mem_frac is not None else memory_fraction
+    effective_mem_frac = resolve_gpu_memory_fraction(
+        raw_frac,
+        free_bytes=free_bytes,
+        total_bytes=total_bytes,
+        max_cap=0.95,
+    )
     set_gpu_memory_limits(effective_mem_frac, dev_idx)
 
     # 5. Apply PyG memory-efficient scatter patch

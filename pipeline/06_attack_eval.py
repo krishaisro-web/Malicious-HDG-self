@@ -81,14 +81,16 @@ def main() -> None:
     is_cuda = (device.type == "cuda")
     if is_cuda:
         dev_idx = device.index if device.index is not None else 0
-        mem_frac = float(os.environ.get("HDG_GPU_MEMORY_FRACTION", "0.35"))
+        mem_frac = os.environ.get("HDG_GPU_MEMORY_FRACTION", "auto")
         min_vram = float(os.environ.get("MIN_FREE_VRAM", "15.0"))
         setup_shared_gpu_environment(dev_idx=dev_idx, memory_fraction=mem_frac, min_free_vram_gb=min_vram)
 
     if args.out_dir:
         out_dir = Path(args.out_dir)
+        paths.results_dir = out_dir.parent if out_dir.name == "tables" else out_dir
     elif is_cuda and not (args.smoke or args.fixture):
-        out_dir = REPO_ROOT / "results" / "real_gpu" / "tables"
+        paths.results_dir = REPO_ROOT / "results" / "real_gpu"
+        out_dir = paths.results_dir / "tables"
     else:
         out_dir = paths.results_dir / "tables"
     paths.check_write_path(out_dir)
@@ -312,6 +314,8 @@ def main() -> None:
             results_by_budget[k].append(b_stat)
             seed_budget_results[str(k)] = b_stat
             del attacked_data
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
 
         save_dir = out_dir.parent if (args.out_dir and out_dir.name == "tables") else (Path(args.out_dir) if args.out_dir else paths.results_dir)
         save_run_result(save_dir, run_name, {

@@ -17,6 +17,7 @@ from src.hdg.device import (
     set_cuda_precision_and_determinism,
     get_gpu_memory_info,
     setup_shared_gpu_environment,
+    resolve_gpu_memory_fraction,
 )
 
 
@@ -187,6 +188,26 @@ class TestDeviceResolution(unittest.TestCase):
                         self.assertEqual(result["device_index"], 0)
                         self.assertEqual(result["memory_fraction_cap"], 0.35)
                         self.assertEqual(result["free_vram_gb"], 20.0)
+
+        # Dynamic 'auto' sizing adapts to live free VRAM
+        auto_full = resolve_gpu_memory_fraction("auto", 79 * (1024 ** 3), 80 * (1024 ** 3), max_cap=0.95)
+        self.assertGreater(auto_full, 0.90)
+        self.assertLessEqual(auto_full, 0.95)
+        auto_shared = resolve_gpu_memory_fraction("auto", 40 * (1024 ** 3), 80 * (1024 ** 3), max_cap=0.95)
+        self.assertAlmostEqual(auto_shared, 0.475, places=3)
+
+        with patch.dict(os.environ, {"HDG_GPU_MEMORY_FRACTION": "auto"}, clear=False):
+            with patch.object(torch.cuda, "is_available", return_value=True):
+                with patch.object(
+                    torch.cuda,
+                    "mem_get_info",
+                    return_value=(79 * (1024 ** 3), 80 * (1024 ** 3)),
+                ):
+                    with patch.object(torch.cuda, "get_device_name", return_value="NVIDIA A100"):
+                        with patch.object(torch.cuda, "set_per_process_memory_fraction") as mock_frac:
+                            result = setup_shared_gpu_environment(dev_idx=0, min_free_vram_gb=8.0)
+                            mock_frac.assert_called_once_with(0.9381, 0)
+                            self.assertEqual(result["memory_fraction_cap"], 0.9381)
 
 
 if __name__ == "__main__":

@@ -211,3 +211,14 @@ python -m pipeline.09_streaming_eval --config configs/default.yaml --out-dir res
 python -m pipeline.10_emit_rpz --config configs/default.yaml --target-fpr 0.001 --out-dir results/real_gpu
 python -m pipeline.11_make_report --config configs/default.yaml --out-dir results/real_gpu --force
 ```
+
+---
+
+## 8. Final ISRO Report & Architecture Diagrams
+
+- **Final Report Artifacts**:
+  - `docs/reports/Malicious_HDG_Final_Report.md`, `.docx`, and `.pdf` (32 pages, monochrome tables/text, Indian English, Chapter 8 reserved blank for pending 9.31L A100 outputs).
+  - **ISRO Compliance Rule**: Zero Git/GitHub/commit-hash references in rendered DOCX/PDF output; internal commit-history notes in Section 5.3.1 are kept commented out (`<!-- ... -->`) in Markdown and stripped automatically during DOCX/PDF compilation.
+- **Report Figures (`docs/reports/figures/`)**:
+  - Exactly 7 `.png` diagrams and their `.mmd` sources (`fig1_detection_paradigm`, `fig2_hin_schema` with bidirectional `<-->` RFC-001 edges, `fig3_pipeline_lifecycle`, `fig4_model_architecture`, `fig5_splits_and_leakage`, `fig6_serving_attack_rpz`, `fig7_architectural_evolution`).
+  - Editable FigJam board: `https://www.figma.com/board/H8XhDDCtXnmJoVLL0f0ubk`.

@@ -1,0 +1,32 @@
+flowchart LR
+  fqdn["domain / fqdn Node\n(930k Nodes, 30D + 1D has_subdomain)"]
+  apex["apex_domain / e2LD\n(16D Features)"]
+  certNode["certificate Node\n(10D Features)"]
+  nsNode["nameserver Node\n(~670k Nodes, 10D)"]
+  regNode["registrar Node\n(8D Features)"]
+  ipNode["ip Node\n(~1.47M Nodes, 12D)"]
+  pfxNode["prefix Node\n(4D Optional CIDR)"]
+  asnNode["asn Node\n(~167k Nodes, 10D)"]
+
+  fqdn <-- "subdomain_of /\nrev_subdomain_of" --> apex
+  fqdn <-- "resolves_to /\nrev_resolves_to" --> ipNode
+  fqdn <-- "uses_cert /\nrev_uses_cert" --> certNode
+  fqdn <-. "uses_ns_asn /\nrev_uses_ns_asn (Hop-1)" .-> asnNode
+
+  apex <-- "uses_ns /\nrev_uses_ns" --> nsNode
+  apex <-- "registered_by /\nrev_registered_by" --> regNode
+
+  nsNode <-- "ns_ip /\nrev_ns_ip" --> ipNode
+  ipNode <-- "belongs_to_asn /\nrev_belongs_to_asn" --> asnNode
+  ipNode <-. "in_prefix /\nrev_in_prefix (optional)" .-> pfxNode
+  pfxNode <-. "belongs_to_asn /\nrev_belongs_to_asn" .-> asnNode
+
+  classDef primaryNode fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef tierNode fill:#DCCCFF,stroke:#874FFF,color:#0F172A,stroke-width:1.5px
+  classDef infraNode fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+  classDef hubNode fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+
+  class fqdn primaryNode
+  class apex tierNode
+  class ipNode,nsNode,certNode,regNode infraNode
+  class asnNode,pfxNode hubNode

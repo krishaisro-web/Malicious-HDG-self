@@ -22,13 +22,16 @@ cd "${REPO_ROOT}"
 
 # Default to GPU 0 (NVIDIA A100-80GB, shared with vLLM) and protect secondary cards (e.g. NVIDIA T400-4GB)
 export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
-export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.35}"
+export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-auto}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
 
 GPU_DEVICE="cuda"
 CONFIG_OVERRIDE=""
 FORCE_RERUN=false
 SKIP_PREFLIGHT=false
+MAX_OOM_RETRIES="${MAX_OOM_RETRIES:-10}"
+OOM_WAIT_POLL_SEC="${OOM_WAIT_POLL_SEC:-30}"
+OOM_MAX_WAIT_SEC="${OOM_MAX_WAIT_SEC:-1800}"
 EXTRA_PIPELINE_FLAGS=()
 
 while [[ $# -gt 0 ]]; do
@@ -50,9 +53,13 @@ while [[ $# -gt 0 ]]; do
             SKIP_PREFLIGHT=true
             shift
             ;;
+        --max-oom-retries)
+            MAX_OOM_RETRIES="$2"
+            shift 2
+            ;;
         *)
             echo "Unrecognized argument: $1"
-            echo "Usage: bash pipeline/run_real_gpu.sh [--device cuda|cuda:N] [--config <path>] [--force] [--skip-preflight]"
+            echo "Usage: bash pipeline/run_real_gpu.sh [--device cuda|cuda:N] [--config <path>] [--force] [--skip-preflight] [--max-oom-retries N]"
             exit 1
             ;;
     esac
@@ -109,14 +116,118 @@ elif [ -x "${REPO_ROOT}/.venv/bin/python3" ]; then
     PYTHON_BIN="${REPO_ROOT}/.venv/bin/python3"
 fi
 
-# Shared NVIDIA A100-80GB GPU allocation (leaves ~5 GiB headroom alongside co-tenant vLLM)
-export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-0.35}"
+# Dynamic NVIDIA A100-80GB GPU allocation ('auto' scales dynamically up to 95% of free VRAM)
+export HDG_GPU_MEMORY_FRACTION="${HDG_GPU_MEMORY_FRACTION:-auto}"
 MEM_FRACTION="${HDG_GPU_MEMORY_FRACTION}"
 MIN_FREE_VRAM="${MIN_FREE_VRAM:-15.0}"
 export MIN_FREE_VRAM
 export MEM_FRACTION
 export CUBLAS_WORKSPACE_CONFIG="${CUBLAS_WORKSPACE_CONFIG:-:4096:8}"
 export PYTORCH_CUDA_ALLOC_CONF="${PYTORCH_CUDA_ALLOC_CONF:-expandable_segments:True}"
+
+# ------------------------------------------------------------------------------
+# Dynamic VRAM Guard & Automatic OOM Recovery Helpers
+# ------------------------------------------------------------------------------
+get_physical_gpu_index() {
+    local dev_arg="${GPU_DEVICE:-cuda}"
+    local vis_first="${CUDA_VISIBLE_DEVICES%%,*}"
+    if [[ "${dev_arg}" == cuda:* ]]; then
+        local req_idx="${dev_arg#cuda:}"
+        IFS=',' read -ra VIS_ARR <<< "${CUDA_VISIBLE_DEVICES:-0}"
+        echo "${VIS_ARR[${req_idx}]:-${vis_first:-0}}"
+    else
+        echo "${vis_first:-0}"
+    fi
+}
+
+wait_for_vram() {
+    local label="${1:-GPU stage}"
+    if [[ "${GPU_DEVICE}" != cuda* ]] || ! command -v nvidia-smi >/dev/null 2>&1; then
+        return 0
+    fi
+    local phys_id
+    phys_id="$(get_physical_gpu_index)"
+    local waited=0
+    while true; do
+        local smi_line free_mib total_mib free_gb total_gb enough
+        smi_line="$(nvidia-smi -i "${phys_id}" --query-gpu=memory.free,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n 1 || true)"
+        if [ -z "${smi_line}" ]; then
+            return 0
+        fi
+        free_mib="$(echo "${smi_line}" | awk -F',' '{gsub(/ /,"",$1); print $1}')"
+        total_mib="$(echo "${smi_line}" | awk -F',' '{gsub(/ /,"",$2); print $2}')"
+        free_gb="$(awk -v m="${free_mib}" 'BEGIN {printf "%.2f", m/1024.0}')"
+        total_gb="$(awk -v m="${total_mib}" 'BEGIN {printf "%.2f", m/1024.0}')"
+        enough="$(awk -v f="${free_gb}" -v req="${MIN_FREE_VRAM}" 'BEGIN {print (f >= req) ? 1 : 0}')"
+        if [ "${enough}" -eq 1 ]; then
+            log "[VRAM CHECK] GPU ${phys_id} has ${free_gb} / ${total_gb} GiB free (>= ${MIN_FREE_VRAM} GiB required). Proceeding with ${label}."
+            return 0
+        fi
+        if [ "${waited}" -ge "${OOM_MAX_WAIT_SEC}" ]; then
+            log "[VRAM TIMEOUT] Waited ${waited}s; GPU ${phys_id} only has ${free_gb} GiB free (< ${MIN_FREE_VRAM} GiB). Attempting ${label} anyway..."
+            return 0
+        fi
+        log "[VRAM WAIT] GPU ${phys_id} only has ${free_gb} / ${total_gb} GiB free (< ${MIN_FREE_VRAM} GiB). Waiting ${OOM_WAIT_POLL_SEC}s for GPU memory to clear..."
+        sleep "${OOM_WAIT_POLL_SEC}"
+        waited=$((waited + OOM_WAIT_POLL_SEC))
+    done
+}
+
+run_stage_with_oom_retry() {
+    local stage_label="$1"
+    shift
+    local -a stage_cmd=("$@")
+    local attempt=0
+    local max_attempts=$((MAX_OOM_RETRIES + 1))
+
+    while [ "${attempt}" -lt "${max_attempts}" ]; do
+        attempt=$((attempt + 1))
+        if [ "${attempt}" -gt 1 ]; then
+            # Never pass --force on OOM retry so completed seeds/epochs resume cleanly
+            local -a filtered_cmd=()
+            for tok in "${stage_cmd[@]}"; do
+                if [ "${tok}" != "--force" ]; then
+                    filtered_cmd+=("${tok}")
+                fi
+            done
+            stage_cmd=("${filtered_cmd[@]}")
+        fi
+
+        wait_for_vram "${stage_label} (attempt ${attempt}/${max_attempts})"
+
+        local attempt_log
+        attempt_log="$(mktemp "${LOG_DIR}/stage_attempt_XXXXXX.log")"
+
+        set +e
+        trap - ERR
+        "${stage_cmd[@]}" 2>&1 | tee -a "${attempt_log}"
+        local rc=${PIPESTATUS[0]}
+        trap 'error_exit "Pipeline aborted prematurely at line $LINENO!"' ERR
+        set -e
+
+        if [ "${rc}" -eq 0 ]; then
+            rm -f "${attempt_log}"
+            return 0
+        fi
+
+        local is_oom=0
+        if [ "${rc}" -eq 137 ] || grep -qiE "OutOfMemoryError|CUDA out of memory|CUDACachingAllocator|Insufficient VRAM|CUDA error|out of memory|memory mapping failed" "${attempt_log}" 2>/dev/null; then
+            is_oom=1
+        fi
+        rm -f "${attempt_log}"
+
+        if [ "${is_oom}" -eq 1 ] && [ "${attempt}" -lt "${max_attempts}" ]; then
+            log "[AUTO-RECOVERY] ${stage_label} hit OOM / VRAM contention (exit ${rc}, attempt ${attempt}/${max_attempts}). Resetting & restarting from latest checkpoint in 10s..."
+            if command -v nvidia-smi >/dev/null 2>&1; then
+                nvidia-smi --query-gpu=index,memory.used,memory.free,memory.total --format=csv,noheader 2>/dev/null || true
+            fi
+            sleep 10
+            continue
+        fi
+
+        error_exit "${stage_label} failed (exit ${rc}, attempt ${attempt}/${max_attempts}, is_oom=${is_oom}). Check ${PIPELINE_LOG}."
+    done
+}
 
 # Configuration selection
 if [[ -n "${CONFIG_OVERRIDE}" ]]; then
@@ -133,6 +244,8 @@ log "=========================================================================="
 log "   MALICIOUS-HDG A100 GPU EXECUTION PIPELINE (PHASE 2 PROTOCOL)"
 log "=========================================================================="
 log " Target Device:     ${GPU_DEVICE}"
+log " VRAM Fraction:     ${MEM_FRACTION} (min free: ${MIN_FREE_VRAM} GiB)"
+log " Auto-Restart OOM:  Enabled (up to ${MAX_OOM_RETRIES} retries/stage)"
 log " Output Directory:  ${OUT_DIR}"
 log " Checkpoints:       ${CKPT_DIR}"
 log " Precision:         Strict FP32 (allow_tf32 = False, No BF16)"
@@ -169,7 +282,7 @@ if [ "${SKIP_PREFLIGHT}" = false ]; then
     log "STAGE 0b: Verifying Pre-Flight GPU Graph Constraints & Shared Memory Cap..."
     ${PYTHON_BIN} tools/verify_gpu_graph.py --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --mem-fraction "${MEM_FRACTION}" --min-free-vram "${MIN_FREE_VRAM}"
 
-    # Verify processed data readiness before running Seed 42 parity verification
+    # Ensure processed data readiness before running Seed 42 parity verification
     PROCESSED_GRAPH="data/processed/real/heterodata.pt"
     PROCESSED_DOMAINS="data/processed/real/domains.parquet"
     if [ ! -f "${PROCESSED_GRAPH}" ] || [ ! -f "${PROCESSED_DOMAINS}" ]; then
@@ -186,10 +299,13 @@ if [ "${SKIP_PREFLIGHT}" = false ]; then
         fi
 
         if [ -f "data/raw/zenodo/malware.json" ]; then
-            log "Raw Zenodo dataset detected in data/raw/zenodo/. Building full 9.3 Lakh cohort and HeteroData graph..."
+            log "STAGE 1/11: Parsing Raw Zenodo JSON Records (pipeline.01_parse)..."
             ${PYTHON_BIN} -m pipeline.01_parse --config "${CONFIG_FILE}"
+            success "Stage 1/11 (Raw JSON Parsing) PASSED."
+
+            log "STAGE 2/11: Building Full 9.3 Lakh HeteroData Graph (pipeline.02_build_graph)..."
             ${PYTHON_BIN} -m pipeline.02_build_graph --config "${CONFIG_FILE}"
-            success "Processed 9.3 Lakh graph built successfully."
+            success "Stage 2/11 (Graph Construction) PASSED."
         else
             error_exit "Processed graph not found and raw Zenodo dataset missing in data/raw/zenodo/.\nTo prepare the full 9.3 Lakh dataset on this node, please run:\n    ${PYTHON_BIN} tools/download_dataset.py\n    ${PYTHON_BIN} -m pipeline.01_parse --config ${CONFIG_FILE}\n    ${PYTHON_BIN} -m pipeline.02_build_graph --config ${CONFIG_FILE}"
         fi
@@ -208,50 +324,82 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# STAGE 5: Multi-Seed Baselines (TF-IDF, XGBoost, MLP, Single-Feature)
+# STAGE 1/11 & 2/11: Raw JSON Parsing & HeteroData Graph Construction
 # ------------------------------------------------------------------------------
-log "STAGE 5: Running Multi-Seed Baselines (identical splits)..."
-${PYTHON_BIN} -m pipeline.03_run_baselines --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 5 (Baselines) PASSED."
+PROCESSED_GRAPH="data/processed/real/heterodata.pt"
+PROCESSED_DOMAINS="data/processed/real/domains.parquet"
+if [ -f "${PROCESSED_GRAPH}" ] && [ -f "${PROCESSED_DOMAINS}" ]; then
+    log "STAGE 1/11: Raw JSON Parsing (pipeline.01_parse) -> Processed cohort already present, skipping."
+    log "STAGE 2/11: HeteroData Graph Construction (pipeline.02_build_graph) -> Graph already present, skipping."
+else
+    if [ ! -f "data/raw/zenodo/malware.json" ] && [ -f "/data/rohit-Malicious-HDG/zenodo/malware.json" ]; then
+        log "Symlinking raw Zenodo dataset from /data/rohit-Malicious-HDG/zenodo to data/raw/zenodo..."
+        mkdir -p data/raw
+        ln -sfn /data/rohit-Malicious-HDG/zenodo data/raw/zenodo
+    elif [ ! -f "data/raw/zenodo/malware.json" ] && [ -f "/data/rohit-Malicious-HDG/malware.json" ]; then
+        log "Symlinking raw Zenodo dataset from /data/rohit-Malicious-HDG to data/raw/zenodo..."
+        mkdir -p data/raw
+        ln -sfn /data/rohit-Malicious-HDG data/raw/zenodo
+    fi
+
+    if [ ! -f "data/raw/zenodo/malware.json" ]; then
+        error_exit "Processed graph not found and raw Zenodo dataset missing in data/raw/zenodo/."
+    fi
+
+    log "STAGE 1/11: Parsing Raw Zenodo JSON Records (pipeline.01_parse)..."
+    ${PYTHON_BIN} -m pipeline.01_parse --config "${CONFIG_FILE}"
+    success "Stage 1/11 (Raw JSON Parsing) PASSED."
+
+    log "STAGE 2/11: Building Full 9.3 Lakh HeteroData Graph (pipeline.02_build_graph)..."
+    ${PYTHON_BIN} -m pipeline.02_build_graph --config "${CONFIG_FILE}"
+    success "Stage 2/11 (Graph Construction) PASSED."
+fi
 
 # ------------------------------------------------------------------------------
-# STAGE 6: Multi-Seed HeteroGNN Training & Evaluation on GPU (Random, Time, Group)
+# STAGE 3/11: Multi-Seed Baselines (TF-IDF, XGBoost, MLP, Single-Feature)
 # ------------------------------------------------------------------------------
-log "STAGE 6a: Training & Evaluating HeteroGNN on GPU (Random Split with Certified Calibration)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type random --variant all ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-
-log "STAGE 6b: Training & Evaluating HeteroGNN on GPU (Time Split - RDAP Birth-Cohort t_reg)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type time --temporal-axis t_reg --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-
-log "STAGE 6c: Training & Evaluating HeteroGNN on GPU (Group Split - Infrastructure Component Holdout)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type group --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-
-log "STAGE 6c-bis: Training & Evaluating HeteroGNN on GPU (RFC-001 Leak-Free Apex-Cluster Split)..."
-${PYTHON_BIN} -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type apex_cluster --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-
-log "STAGE 6d: Evaluating Pre-Committed Stop Rules (Hybrid Stacker & Chunked CVaR pAUC Fine-Tuning)..."
-${PYTHON_BIN} -m pipeline.04b_stop_rules --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}/tables" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 6 (HeteroGNN Random, Time, Group, Stop Rules on GPU) PASSED."
+log "STAGE 3/11: Running Multi-Seed Baselines (pipeline.03_run_baselines)..."
+run_stage_with_oom_retry "Stage 3/11 (Baselines)" "${PYTHON_BIN}" -m pipeline.03_run_baselines --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 3/11 (Baselines) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 7: Topological & Feature Ablation Study on GPU
+# STAGE 4/11: Multi-Seed HeteroGNN Training, Splits & Stop Rules on GPU
 # ------------------------------------------------------------------------------
-log "STAGE 7: Running Systematic Ablation Study on GPU (Strict FP32)..."
-${PYTHON_BIN} -m pipeline.05_ablation --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 7 (Ablation on GPU) PASSED."
+log "STAGE 4/11 [4a/4e]: Training & Evaluating HeteroGNN on GPU (Random Split with Certified Calibration)..."
+run_stage_with_oom_retry "Stage 4/11 [4a/4e] (Random)" "${PYTHON_BIN}" -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type random --variant all ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+
+log "STAGE 4/11 [4b/4e]: Training & Evaluating HeteroGNN on GPU (Time Split - RDAP Birth-Cohort t_reg)..."
+run_stage_with_oom_retry "Stage 4/11 [4b/4e] (Time t_reg)" "${PYTHON_BIN}" -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type time --temporal-axis t_reg --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+
+log "STAGE 4/11 [4c/4e]: Training & Evaluating HeteroGNN on GPU (Group Split - Infrastructure Component Holdout)..."
+run_stage_with_oom_retry "Stage 4/11 [4c/4e] (Group)" "${PYTHON_BIN}" -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type group --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+
+log "STAGE 4/11 [4d/4e]: Training & Evaluating HeteroGNN on GPU (RFC-001 Leak-Free Apex-Cluster Split)..."
+run_stage_with_oom_retry "Stage 4/11 [4d/4e] (Apex-Cluster)" "${PYTHON_BIN}" -m pipeline.04_train_gnn --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" --split-type apex_cluster --variant both ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+
+log "STAGE 4/11 [4e/4e]: Evaluating Pre-Committed Stop Rules (Hybrid Stacker & Chunked CVaR pAUC Fine-Tuning)..."
+run_stage_with_oom_retry "Stage 4/11 [4e/4e] (Stop Rules)" "${PYTHON_BIN}" -m pipeline.04b_stop_rules --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}/tables" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 4/11 (HeteroGNN Random, Time, Group, Apex-Cluster & Stop Rules) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 8: Purity-Ranked Structural Adversarial Attack & Relational GNNGuard on GPU
+# STAGE 5/11: Topological & Feature Ablation Study on GPU
 # ------------------------------------------------------------------------------
-log "STAGE 8: Evaluating Purity-Ranked Structural Attack & Relational GNNGuard on GPU..."
-${PYTHON_BIN} -m pipeline.06_attack_eval --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}/tables" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 8 (Attack & Robustness Differences on GPU) PASSED."
+log "STAGE 5/11: Running Systematic Ablation Study on GPU (pipeline.05_ablation)..."
+run_stage_with_oom_retry "Stage 5/11 (Ablation)" "${PYTHON_BIN}" -m pipeline.05_ablation --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 5/11 (Ablation on GPU) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 9: Operational CPU Latency Benchmark & Sampling Pareto Frontier
+# STAGE 6/11: Purity-Ranked Structural Adversarial Attack & Relational GNNGuard on GPU
+# ------------------------------------------------------------------------------
+log "STAGE 6/11: Evaluating Purity-Ranked Structural Attack & Relational GNNGuard on GPU (pipeline.06_attack_eval)..."
+run_stage_with_oom_retry "Stage 6/11 (Attack & GNNGuard)" "${PYTHON_BIN}" -m pipeline.06_attack_eval --config "${CONFIG_FILE}" --device "${GPU_DEVICE}" --out-dir "${OUT_DIR}/tables" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 6/11 (Attack & Robustness on GPU) PASSED."
+
+# ------------------------------------------------------------------------------
+# STAGE 7/11: Operational CPU Latency Benchmark & Sampling Pareto Frontier
 # Constraint #7: Strictly CPU-only to maintain DNS production serving validity
 # ------------------------------------------------------------------------------
-log "STAGE 9: Benchmarking CPU Inference Latency & Sampling Pareto Frontier (Strictly CPU-Only)..."
+log "STAGE 7/11: Benchmarking CPU Inference Latency & Sampling Pareto Frontier (pipeline.07_latency_eval)..."
 LATENCY_QUERIES=$(${PYTHON_BIN} -c "import yaml; cfg=yaml.safe_load(open('${CONFIG_FILE}')); print(cfg.get('latency', {}).get('num_queries', 500))" 2>/dev/null || echo 500)
 LATENCY_WARMUP=$(${PYTHON_BIN} -c "import yaml; cfg=yaml.safe_load(open('${CONFIG_FILE}')); print(cfg.get('latency', {}).get('warmup', 20))" 2>/dev/null || echo 20)
 LATENCY_EXTRA_ARGS=()
@@ -260,27 +408,27 @@ if [ -f "${CKPT_DIR}/gnn_sage_random_seed_42.pt" ]; then
 elif [ -f "${CKPT_DIR}/gnn_attn_random_seed_42.pt" ]; then
     LATENCY_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_attn_random_seed_42.pt")
 fi
-${PYTHON_BIN} -m pipeline.07_latency_eval --config "${CONFIG_FILE}" --device cpu --num-queries "${LATENCY_QUERIES}" --warmup "${LATENCY_WARMUP}" --out-dir "${OUT_DIR}/tables" ${LATENCY_EXTRA_ARGS[@]+"${LATENCY_EXTRA_ARGS[@]}"} ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 9 (CPU-Only Latency Pareto Benchmark) PASSED."
+run_stage_with_oom_retry "Stage 7/11 (CPU Latency)" "${PYTHON_BIN}" -m pipeline.07_latency_eval --config "${CONFIG_FILE}" --device cpu --num-queries "${LATENCY_QUERIES}" --warmup "${LATENCY_WARMUP}" --out-dir "${OUT_DIR}/tables" ${LATENCY_EXTRA_ARGS[@]+"${LATENCY_EXTRA_ARGS[@]}"} ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 7/11 (CPU-Only Latency Pareto Benchmark) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 10: Dataset Provenance, CESNET Audit & Cross-Source Transfer Audits
+# STAGE 8/11: Dataset Provenance, CESNET Audit & Cross-Source Transfer Audits
 # ------------------------------------------------------------------------------
-log "STAGE 10: Running Dataset Provenance, CESNET Audit & Cross-Source Transfer Audits..."
-${PYTHON_BIN} -m pipeline.08_provenance_checks --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}/profile" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 10 (Provenance & Cross-Source Transfer Checks) PASSED."
+log "STAGE 8/11: Running Dataset Provenance, CESNET Audit & Cross-Source Transfer Audits (pipeline.08_provenance_checks)..."
+run_stage_with_oom_retry "Stage 8/11 (Provenance & Transfer)" "${PYTHON_BIN}" -m pipeline.08_provenance_checks --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}/profile" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 8/11 (Provenance & Cross-Source Transfer Checks) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 11: Continual Learning & Streaming Evaluation
+# STAGE 9/11: Continual Learning & Streaming Evaluation
 # ------------------------------------------------------------------------------
-log "STAGE 11: Evaluating Streaming Updates (Retrain vs Fine-Tune vs Replay Buffer)..."
-${PYTHON_BIN} -m pipeline.09_streaming_eval --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 11 (Streaming Continual Learning) PASSED."
+log "STAGE 9/11: Evaluating Streaming Updates (pipeline.09_streaming_eval)..."
+run_stage_with_oom_retry "Stage 9/11 (Streaming)" "${PYTHON_BIN}" -m pipeline.09_streaming_eval --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}" ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 9/11 (Streaming Continual Learning) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 12: BIND Response Policy Zone (RPZ) Rule Emission
+# STAGE 10/11: BIND Response Policy Zone (RPZ) Rule Emission
 # ------------------------------------------------------------------------------
-log "STAGE 12: Calibrating Certified 0.1% FPR Threshold & Emitting BIND RPZ Zone File..."
+log "STAGE 10/11: Calibrating Certified 0.1% FPR Threshold & Emitting BIND RPZ Zone File (pipeline.10_emit_rpz)..."
 RPZ_EXTRA_ARGS=()
 if [ -f "${CKPT_DIR}/stacker_random_seed_42.pkl" ] && [ -f "${CKPT_DIR}/gnn_sage_random_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_random_seed_42.pt" --split-type random --use-stacker)
@@ -297,15 +445,15 @@ elif [ -f "${CKPT_DIR}/gnn_attn_time_seed_42.pt" ]; then
 elif [ -f "${CKPT_DIR}/gnn_sage_time_seed_42.pt" ]; then
     RPZ_EXTRA_ARGS+=(--checkpoint "${CKPT_DIR}/gnn_sage_time_seed_42.pt" --split-type time)
 fi
-${PYTHON_BIN} -m pipeline.10_emit_rpz --config "${CONFIG_FILE}" --target-fpr 0.001 --out-dir "${OUT_DIR}" ${RPZ_EXTRA_ARGS[@]+"${RPZ_EXTRA_ARGS[@]}"} ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
-success "Stage 12 (Certified RPZ Emission) PASSED."
+run_stage_with_oom_retry "Stage 10/11 (RPZ Emission)" "${PYTHON_BIN}" -m pipeline.10_emit_rpz --config "${CONFIG_FILE}" --target-fpr 0.001 --out-dir "${OUT_DIR}" ${RPZ_EXTRA_ARGS[@]+"${RPZ_EXTRA_ARGS[@]}"} ${EXTRA_PIPELINE_FLAGS[@]+"${EXTRA_PIPELINE_FLAGS[@]}"}
+success "Stage 10/11 (Certified RPZ Emission) PASSED."
 
 # ------------------------------------------------------------------------------
-# STAGE 13: Compile 100% Dynamic Final Comprehensive REPORT.md
+# STAGE 11/11: Compile 100% Dynamic Final Comprehensive REPORT.md
 # ------------------------------------------------------------------------------
-log "STAGE 13: Compiling 100% Dynamic REPORT.md from GPU Run Artifacts..."
-${PYTHON_BIN} -m pipeline.11_make_report --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}" --force
-success "Stage 13 (Report Compilation) PASSED."
+log "STAGE 11/11: Compiling 100% Dynamic REPORT.md from GPU Run Artifacts (pipeline.11_make_report)..."
+run_stage_with_oom_retry "Stage 11/11 (Report)" "${PYTHON_BIN}" -m pipeline.11_make_report --config "${CONFIG_FILE}" --out-dir "${OUT_DIR}" --force
+success "Stage 11/11 (Report Compilation) PASSED."
 
 log "=========================================================================="
 log " GPU PIPELINE EXECUTION COMPLETE!"

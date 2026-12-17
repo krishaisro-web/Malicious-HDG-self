@@ -1,0 +1,38 @@
+flowchart LR
+  subgraph attackFlow["Stage 6: MintA Attack and Defence"]
+    direction TB
+    mintaAtt["MintA Purity-Ranked Attack\n(Budgets 1, 2, 5, 10 Edges)"]
+    poisonEdge["Inject Benign-Pure Edges\n(IP, NS, Registrar, Cert)"]
+    cosCheck["GNNGuard Cosine Check\n(s_uv < 0.1 Pruned; Gate Beta)"]
+    mintaAtt --> poisonEdge --> cosCheck
+  end
+
+  subgraph servingFlow["Stage 7: CPU Ego-Subgraph Serving"]
+    direction TB
+    dnsReq["Incoming DNS Query\n(CPU Only, <10 ms SLA)"]
+    egoSamp["2-Hop Ego-Subgraph Sampler\n(Fan-Out [5, 2], Cache-Backed)"]
+    cpuInfer["Strict FP32 HeteroGNN Forward\n(20 Warmup, 500 Queries)"]
+    dnsReq --> egoSamp --> cpuInfer
+  end
+
+  subgraph rpzFlow["Stage 10: Certified Firewall"]
+    direction TB
+    cpBound["Clopper-Pearson UCB Gate\n(Certified FPR <= 0.1%)"]
+    bindRpz["Emit BIND RPZ Zone File\n($TTL 300, CNAME . NXDOMAIN)"]
+    cpBound --> bindRpz
+  end
+
+  cosCheck -. "Hardened Weights" .-> cpuInfer
+  cpuInfer --> cpBound
+
+  classDef redSoft fill:#FFCDC2,stroke:#FF7556,color:#0F172A,stroke-width:1.5px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.5px
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+
+  class mintaAtt,poisonEdge redSoft
+  class cosCheck,cpBound amberSoft
+  class dnsReq neutral
+  class egoSamp,cpuInfer blueSoft
+  class bindRpz greenSoft
