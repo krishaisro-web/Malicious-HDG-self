@@ -1,5 +1,5 @@
 # Malicious-HDG Comprehensive PhD Evaluation Report
-**Generated**: `2026-12-18T07:09:53.355682+00:00` | **Environment Mode**: `PRODUCTION (Real Zenodo DomainRadar v2)`
+**Generated**: `2026-12-21T05:18:02.002335+00:00` | **Environment Mode**: `PRODUCTION (Real Zenodo DomainRadar v2)`
 
 ## Executive Summary: PhD Target Objectives (O1–O5)
 
@@ -8,7 +8,7 @@
 | **O1: Low-FPR Operation** | FPR $\le 0.1\%$ with non-trivial TPR | SHetGCN Mean Realized FPR: 0.063% [95% CI: 0.050%, 0.079%] (N=122,328), Mean TPR: 49.46% | ATTN TPR: 49.07% | MET |
 | **O2: Temporal Generalization** | F1 degradation $\le 0.10$ on $T \to T+1$ | Random F1: 0.8374 (Temporal evaluation pending or blocked) | PENDING |
 | **O3: AUROC Superiority** | Significant gain over tabular XGBoost ($p < 0.05$) | HeteroGNN: 0.9866 vs XGBoost: 0.9404 (Δ: +0.0462, p=0.0000) | MET |
-| **O4: CPU Latency Budget** | Per-query CPU inference $< 50$ ms | 61.27 ms mean (P95: 72.78 ms) | NOT MET |
+| **O4: CPU Latency Budget** | Per-query CPU inference $< 50$ ms | 67.57 ms mean (P95: 80.74 ms) | NOT MET |
 | **O5: Adversarial Robustness** | $\ge 70\%$ recovery score under structural attack | N/A | PENDING |
 
 ## 1. Multi-Seed Baseline Comparisons
@@ -166,11 +166,11 @@ To isolate the effect of bounded neighbor sampling from query-sampling variance,
 
 | Sampling Budget $[k_1, k_2]$ | Batch Size | Threads | Ego Build (ms) | Model Forward (ms) | End-to-End Mean (ms) | P95 (ms) | Logit Cosine Sim | Spearman Rank $\rho$ | Top-10 Tail Overlap | Probe AUC (Δ vs Ref) | Full 100k Test AUC |
 |:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| [5,2] | 1 | 1 | 4.92 | 4.02 | **61.27** | 72.78 | 0.9976 | 0.9944 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
-| [5,5] | 1 | 1 | 4.99 | 4.16 | **61.38** | 72.66 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
-| [10,5] | 1 | 1 | 4.97 | 3.95 | **61.09** | 71.72 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
-| [15,10] | 1 | 1 | 5.04 | 4.41 | **61.60** | 74.52 | 0.9978 | 0.9953 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
-| [30,20] | 1 | 1 | 5.12 | 4.59 | **61.95** | 75.16 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
+| [5,2] | 1 | 1 | 6.19 | 4.82 | **67.57** | 80.74 | 0.9976 | 0.9944 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
+| [5,5] | 1 | 1 | 6.32 | 4.94 | **67.74** | 82.77 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
+| [10,5] | 1 | 1 | 6.17 | 4.75 | **67.29** | 82.19 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
+| [15,10] | 1 | 1 | 6.47 | 5.33 | **68.48** | 84.35 | 0.9978 | 0.9953 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
+| [30,20] | 1 | 1 | 6.46 | 5.55 | **68.63** | 85.54 | 0.9978 | 0.9955 | 90.0% | 0.9205 (-0.0038) | **0.9214** |
 | Unconstrained (Ref Probe) | 1 | 1 | 0.32 | 1.40 | **2.04** | 2.73 | 1.0000 | 1.0000 | 100.0% | 0.9242 (Ref) | **0.9214** |
 | Unconstrained (Server 100k) | 1 | 1 | 414.59 | 126.05 | **548.90** | 1292.50 | 1.0000 | 1.0000 | 100.0% | — | **0.9214** |
 
