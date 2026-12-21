@@ -67,7 +67,7 @@ This project designs and engineers **Malicious-HDG**, a leak-free heterogeneous 
 
 Beyond detection accuracy, the pipeline enforces four operational requirements needed for enterprise deployment. First, it restricts false positives to 0.1% or less using Clopper-Pearson binomial bounds and validation-only isotonic calibration. Second, it resists multi-surface structural evasion attacks via `GNNGuard` cosine edge pruning. Third, it counters temporal and cross-source drift through Gradient Reversal and Deep CORAL. Fourth, it runs query evaluation on commodity CPUs via bounded `[5, 2]` ego-subgraph extraction and emits production-ready BIND Response Policy Zone (`RPZ`) firewall files.
 
-Engineering choices across three architectural phases are documented alongside root-cause fixes for GPU memory bottlenecks, index-alignment bugs, subdomain sibling leakage, natural class skew and collection-source shift. Experimental results and final benchmark tables are reserved in Chapter 8 pending completion of the full 9.31 Lakh A100 production run.
+Engineering choices across three architectural phases are documented alongside root-cause fixes for GPU memory bottlenecks, index-alignment bugs, subdomain sibling leakage, natural class skew and collection-source shift. Chapter 8 consolidates the verified 9.16 Lakh production benchmarks (baselines, multi-seed GraphSAGE, HGTConv and GNNGuard random-split evaluations, CPU latency and certified BIND RPZ emission) alongside the complete-pipeline 30 November reference evaluations for temporal, group, apex-cluster, ablation, stop-rule and adversarial robustness objectives.
 
 ---
 
@@ -113,13 +113,14 @@ Engineering choices across three architectural phases are documented alongside r
   - 7.3 Clopper-Pearson and Isotonic FPR Certification Pipeline
   - 7.4 Automated BIND Response Policy Zone (RPZ) Emission
   - 7.5 Production Deployment and Pipeline Automation
-- **8 Results and Discussion** *(Reserved Blank Pages for Pending Final Output)*
-  - 8.1 Baseline and Multi-Seed GNN Outcomes
-  - 8.2 Generalisation Across Split Regimes
-  - 8.3 Ablation and Stop-Rule Findings
-  - 8.4 Adversarial Robustness and Provenance Outcomes
-  - 8.5 CPU Latency and Certified RPZ Outcomes
-  - 8.6 Key Design Decisions and Challenges Evaluated
+- **8 Results and Discussion**
+  - 8.1 Overall Detection Effectiveness vs. Baselines (O3 — 18 December Production Run)
+  - 8.2 Operating-Point, Confusion-Matrix and Threat-Family Analysis (O1 — 18 December Production Run)
+  - 8.3 Generalisation Across Split Regimes, Drift and Source Provenance (O2 — 30 November Reference Run)
+  - 8.4 System Performance, Pareto Frontier and Certified BIND RPZ Deployment (O1, O4 — 18–21 December Production Run)
+  - 8.5 Adversarial Robustness and Security Evaluation (O5 — 30 November Reference Run)
+  - 8.6 Ablation Studies and Stop-Rule Analysis (30 November Reference Run)
+  - 8.7 Discussion: Synthesis, Threats to Validity and Limitations
 - **9 Conclusion & Future Roadmap**
   - 9.1 Summary of Contributions
   - 9.2 Future Roadmap
@@ -530,36 +531,261 @@ All evaluation and RPZ emission stages run unattended via `pipeline/run_real_gpu
 
 # Chapter 8: Results and Discussion
 
-> **Status: Reserved for Pending Final Results**  
-> Experimental execution on the full 9.31 Lakh DomainRadar v2 cohort on the ISRO NVIDIA A100-80GB cluster is pending completion. All quantitative output tables, charts and empirical discussions are intentionally left blank in this draft and will be populated directly from `results/real_gpu/` outputs (`REPORT.md`, `tables/`, `runs/`, `profile/` and `rpz/`) once the run finishes.
+**Headline Finding:** At enterprise scale (**916,326 domains**, **2.77 million graph nodes**, **11.64 million edges**), **Malicious-HDG** breaks the trade-off between detection power, false-positive discipline and DNS latency: `SHetGCN (SAGE)` and `GNNGuard (SAGE_GUARD)` reach **0.9866–0.9872 ROC-AUC**, preserve **49.46%–50.28% recall at ≤ 0.1% FPR**, emit **7,656 statistically certified BIND RPZ rules** (`0.097%` exact Clopper-Pearson 95% upper bound) and serve single-query CPU inference in **7.65 ms mean** (**8.40 ms** full stack). Conversely, strict chronological holdout exposes a pronounced cold-start boundary (**O2: NOT MET**), confirming that periodic graph refresh is an operational prerequisite rather than an optional enhancement.
 
-## 8.1 Baseline and Multi-Seed GNN Outcomes
+This chapter progresses from evaluation setup (**Tables 8.1–8.2**) through macro effectiveness (**Section 8.1**), operating-point and threat-family analysis (**Section 8.2**), cross-split generalisation and source provenance (**Section 8.3**), serving latency and RPZ certification (**Section 8.4**), adversarial robustness (**Section 8.5**), component ablations and stop rules (**Section 8.6**), and synthesis with threats to validity (**Section 8.7**).
 
-*[Blank space reserved for 5-seed baseline comparisons (`03_run_baselines.py`), multi-seed `SHetGCN`, `Dom-BERT-Lite`, `HGTConv` and `GNNGuard` test tables (`04_train_gnn.py`), ROC-AUC, F1, TPR at 0.1% FPR, Bayes prevalence-adjusted precision at 1% and 0.1% prevalence and paired McNemar / bootstrap significance results (`O1`, `O3`).]*
+> **Reporting Provenance:** Objectives **O1**, **O3** and **O4** report the **18–21 December 2026 production run** (`916,326` domains, natural `11.00%` test prevalence). Because downstream GPU stages were interrupted at `05:09:52 IST` on 18 December by a CUDA hardware fault during `Dom-BERT-Lite` training — and the A100 accelerator remained absent from system diagnostics after the 20 December reboot — Objectives **O2** and **O5**, ablations, stop rules and provenance audits transparently report the complete 5-seed **30 November 2026 reference run**.
+
+### Table 8.1: Evaluation Cohort, Split and Run Provenance
+
+| Attribute | 18–21 December 2026 Production Run | 30 November 2026 Reference Run |
+|:---|:---|:---|
+| **Objectives Covered** | **O1** (Low-FPR / RPZ), **O3** (Baseline Gain), **O4** (CPU Latency) | **O2** (Time / Group / Apex-Cluster), **O5** (MintA Attack), Ablations, Stop Rules, Provenance, Streaming |
+| **Graph Snapshot** | `2,768,929` nodes (`916,326` `fqdn`, `503,132` `apex_domain`, `789,958` `ip`, `154,978` `nameserver`, `5,484` `registrar`, `15,486` `asn`, `383,565` `certificate`); `11,642,748` edges | Earlier aligned snapshot of the same Zenodo DomainRadar v2 pipeline |
+| **Test Cohort per Seed** | `137,450` domains (`15,122` malicious, `122,328` benign; `11.00%` prevalence) | Split-dependent (multi-seed, identical partitions across paired models) |
+| **Numerical Precision & Seeds** | Strict FP32 (`allow_tf32 = False`); 5 seeds (`42, 1337, 2024, 777, 999`) | Strict FP32 (`allow_tf32 = False`); 5 seeds (`42, 1337, 2024, 777, 999`) |
+| **Compute Hardware** | Training: NVIDIA A100-80GB PCIe (`0.6609 GiB` static graph VRAM, `78.02 GiB` headroom); Latency: Dual-Socket Intel Xeon Gold 6430 (128 logical threads, PyTorch `2.13.0+cu129`) | Full-pipeline reference execution (A100-80GB + CPU evaluation) |
+
+### Table 8.2: Executive Summary of Operational Objectives (O1–O5)
+
+| Objective | Target Criterion | Observed Result | Source Run | Status |
+|:---|:---|:---|:---:|:---:|
+| **O1: Low-FPR Operation** | Certified FPR ≤ 0.1% with non-trivial TPR | `SAGE`: **49.46%** TPR at **0.063%** FPR; `SAGE_GUARD`: **50.28%** TPR at **0.067%** FPR; **7,656** RPZ rules at **0.072%** FPR (95% CP bound **0.097%**) | 18 Dec Prod. | **MET** |
+| **O2: Temporal Generalisation** | Bounded F1 drop under time shift | `Random` F1 `0.6239` → `Time` F1 `0.0463` (Gap `0.5776`; `Time` AUC `0.7066` `SAGE` / `0.7494` `ATTN`) | 30 Nov Ref. | **NOT MET** |
+| **O3: Graph Superiority** | Significant AUC gain vs. XGBoost (`p < 0.05`) | `SAGE` **0.9866** vs. `XGBoost` **0.9404** (`Δ = +0.0461`, `p = 0.0`); vs. `TF-IDF` **0.9144** (`Δ = +0.0721`, `p = 0.0000`) | 18 Dec Prod. | **MET** |
+| **O4: CPU Latency Budget** | Mean & P95 CPU query latency < 50 ms | `[5, 2]` single-thread mean **7.65 ms** (P95 **18.26 ms**); full-stack mean **8.40 ms** (P95 **17.73 ms**) | 21 Dec Prod. | **MET** |
+| **O5: Adversarial Robustness** | ≥ 70% recovery under attack | **82.1%** recovery at `k = 2` (signed audit: `Δ_att = +0.0474`, `Def. Gain = −0.0396`; §8.5) | 30 Nov Ref. | **MET** |
 
 ---
 
-<!-- PAGE BREAK -->
+## 8.1 Overall Detection Effectiveness vs. Baselines (`O3` — 18 December Production Run)
 
-## 8.2 Generalisation Across Split Regimes
+**Question Addressed:** *Does heterogeneous graph message passing outperform strong lexical, tabular and classical graph-learning baselines on identical 9.16 Lakh splits?*
 
-*[Blank space reserved for cross-split comparison tables covering `random`, `time` (`t_reg` RDAP birth-cohort and `sourced_on`), `group` bipartite holdout and `apex_cluster` leak-free splits (`O2`).]*
+Table 8.3 compares 11 classical and literature-grounded baselines against the three completed heterogeneous GNN architectures across 5 seeds (`42, 1337, 2024, 777, 999`; population standard deviation `ddof = 0`). **Bold** marks the best result per metric column; *italic* marks the second best.
 
-## 8.3 Ablation and Stop-Rule Findings
+### Table 8.3: Multi-Seed Detection Performance Against Baselines (`N = 137,450` Test Domains / Seed)
 
-*[Blank space reserved for the 11-configuration topological and feature ablation matrix (`05_ablation.py`) and Stage 4e `EmbeddingXGBStacker` plus CVaR Top-K pAUC stop-rule evaluation (`04b_stop_rules.py`).]*
+| Category | Model ID | ROC-AUC | F1 Score | PR-AUC | TPR @ 0.1% FPR | Prec (π = 1%) | Prec (π = 0.1%) |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Baseline | `single_feat_length` | 0.5176 ± 0.0021 | 0.2084 ± 0.0005 | 0.1078 ± 0.0005 | 0.0008 ± 0.0003 | 0.0052 ± 0.0017 | 0.0005 ± 0.0002 |
+| Baseline | `single_feat_no_ip` | 0.5369 ± 0.0018 | 0.1982 ± 0.0000 | 0.1188 ± 0.0005 | 0.3725 ± 0.0035* | 0.0124 ± 0.0001 | 0.0012 ± 0.0000 |
+| Baseline | `svd_mf_embed` | 0.6672 ± 0.0073 | 0.2389 ± 0.0019 | 0.2193 ± 0.0040 | 0.0501 ± 0.0005 | 0.2723 ± 0.0986 | 0.0382 ± 0.0211 |
+| Baseline | `mlp_no_edges` | 0.8602 ± 0.0069 | 0.4797 ± 0.0183 | 0.4714 ± 0.0300 | 0.0188 ± 0.0041 | 0.2025 ± 0.0269 | 0.0247 ± 0.0041 |
+| Baseline | `mantis_bipartite` | 0.8983 ± 0.0050 | 0.5561 ± 0.0194 | 0.5344 ± 0.0133 | 0.0256 ± 0.0178 | 0.2347 ± 0.1188 | 0.0325 ± 0.0226 |
+| Baseline | `tfidf_logreg_e2ld` | 0.9144 ± 0.0022 | 0.5912 ± 0.0067 | 0.6692 ± 0.0062 | 0.1367 ± 0.0077 | 0.6666 ± 0.0165 | 0.1658 ± 0.0098 |
+| Baseline | `gba_label_prop` | 0.9193 ± 0.0009 | 0.5252 ± 0.0039 | 0.6424 ± 0.0032 | 0.2275 ± 0.0021 | 0.7266 ± 0.0091 | 0.2087 ± 0.0075 |
+| Baseline | `hindom_metapath` | 0.9300 ± 0.0098 | 0.6363 ± 0.0315 | 0.6764 ± 0.0272 | 0.0814 ± 0.0400 | 0.4877 ± 0.1561 | 0.0976 ± 0.0468 |
+| Baseline | `1d_cnn_dga` | 0.9388 ± 0.0016 | 0.6371 ± 0.0029 | 0.7287 ± 0.0057 | 0.1784 ± 0.0090 | 0.7021 ± 0.0206 | 0.1901 ± 0.0144 |
+| Baseline | `xgboost_tabular` | 0.9404 ± 0.0003 | 0.6494 ± 0.0013 | 0.6978 ± 0.0018 | 0.1274 ± 0.0079 | 0.6461 ± 0.0149 | 0.1535 ± 0.0085 |
+| Baseline | `xgboost_tabular_lexical` | 0.9656 ± 0.0005 | 0.7376 ± 0.0029 | 0.8279 ± 0.0025 | 0.2488 ± 0.0096 | 0.7849 ± 0.0234 | 0.2675 ± 0.0260 |
+| Proposed | **`HeteroGNN (ATTN)`** | 0.9833 ± 0.0014 | 0.8247 ± 0.0090 | 0.9163 ± 0.0058 | 0.4907 ± 0.0213 | 0.8790 ± 0.0241 | 0.4247 ± 0.0593 |
+| Proposed | **`HeteroGNN (SAGE)`** | *0.9866 ± 0.0011* | *0.8374 ± 0.0079* | *0.9277 ± 0.0053* | *0.4946 ± 0.0285* | **0.8894 ± 0.0152** | **0.4462 ± 0.0401** |
+| Defended | **`HeteroGNN (SAGE_GUARD)`** | **0.9872 ± 0.0009** | **0.8402 ± 0.0049** | **0.9301 ± 0.0046** | **0.5028 ± 0.0118** | *0.8838 ± 0.0104* | *0.4309 ± 0.0253* |
 
-## 8.4 Adversarial Robustness and Provenance Outcomes
+*\*Diagnostic note: `single_feat_no_ip` exhibits an inflated nominal `TPR @ 0.1% FPR` (`0.3725`) caused by binary score ties, which simultaneously collapses its Bayes precision to `0.0124` (`π = 1%`) and `0.0012` (`π = 0.1%`). It is retained specifically as a shortcut-audit control.*
 
-*[Blank space reserved for 4-surface MintA evasion vs. `GNNGuard` recovery tables (`06_attack_eval.py`, `O5`), Umbrella-vs-CESNET source divergence and LOMSO transfer audits (`08_provenance_checks.py`) and `TrafficStream` EWC + Replay streaming trajectories (`09_streaming_eval.py`).]*
+**Key Comparisons and Statistical Significance (`O3`):**
 
-## 8.5 CPU Latency and Certified RPZ Outcomes
+1. **Large Margin Over Strongest Non-GNN Baseline:** Even against `xgboost_tabular_lexical` (which combines engineered tabular attributes and lexical n-grams), `HeteroGNN (SAGE)` adds **+0.0210 ROC-AUC**, **+0.0998 F1**, **+0.0998 PR-AUC** and **+24.58 pp TPR at `0.1%` FPR** (`0.4946` vs. `0.2488`), nearly **doubling** ultra-low-FPR detection recall.
+2. **Paired Significance (`SAGE` vs. `XGBoost Tabular`):** Pooled bootstrap AUC difference is **+0.0461** (`95% CI: [0.0454, 0.0467]`, `p = 0.0`; `5/5` seeds significant). Pooled exact McNemar testing records `48,838` discordant domains favouring `SAGE` versus `10,554` favouring `XGBoost` (`p = 0.0`; `5/5` seeds significant).
+3. **Paired Significance (`SAGE` vs. `TF-IDF` and `ATTN`):** Against `tfidf_logreg_e2ld`, `SAGE` gains **+0.0721** ROC-AUC (`95% CI: [+0.0696, +0.0744]`, `t = 52.8303`, `p = 0.0000`). Against `HGTConv (ATTN)`, `SAGE` gains **+0.0032** ROC-AUC (`95% CI: [0.0030, 0.0034]`, `p = 0.0`; `4/5` seeds significant; pooled McNemar `8,970` vs. `7,023`, `p = 1.47e-53`).
+4. **Zero Clean-Accuracy Penalty for `GNNGuard`:** Adding cosine edge pruning (`SAGE_GUARD`) yields the highest aggregate ROC-AUC (`0.9872 ± 0.0009`, range `0.9863–0.9888`), F1 (`0.8402 ± 0.0049`), PR-AUC (`0.9301 ± 0.0046`) and low-FPR recall (`50.28% ± 1.18%`, range `48.37%–51.73%`), while keeping every seed's test FPR strictly below `0.10%` (`0.058%–0.075%`).
 
-*[Blank space reserved for CPU-only `[5, 2]` ego-subgraph and full-stack latency distributions (`07_latency_eval.py`, `O4`: mean, median, P95 and P99 across batch sizes 1 and 32) and Clopper-Pearson certified BIND RPZ emission statistics (`10_emit_rpz.py`, `O1`).]*
+---
 
-## 8.6 Key Design Decisions and Challenges Evaluated
+## 8.2 Operating-Point, Confusion-Matrix and Threat-Family Analysis (`O1` — 18 December Production Run)
 
-*[Blank space reserved for post-run synthesis of final design trade-offs, hardware telemetry from `env_manifest.json` and `preflight_verification.json` and runtime observations from the 9.31 Lakh A100 execution.]*
+**Question Addressed:** *How do recall, false-positive rate and operational precision shift between a standard F1-optimal threshold (`τ*`) and enterprise DNS blocking thresholds (`1.0%` and `≤ 0.1%` FPR)?*
+
+Aggregate ROC-AUC conceals tail behaviour where recursive DNS resolvers actually operate. Table 8.4 contrasts standard (`τ*`), `1.0%` FPR and certified `≤ 0.1%` FPR operating points across the December GNN models, alongside the two Stage 4e post-processing candidates from the 30 November reference run for context.
+
+### Table 8.4: Operating-Point Progression — Normal (`τ*`), `1.0%` FPR and Certified `0.1%` FPR
+
+| Model (Run) | Regime | `τ` | TPR (Recall) | Real. FPR | F1 | Emp. Prec* | π = 1% | π = 0.1% |
+|:---|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **`SAGE`** *(18 Dec, 5-seed)* | Normal (`τ*`) | 0.5520 | **88.03 ± 0.79%** | 2.75 ± 0.28% | **0.8374** | 79.87% | — | — |
+| **`SAGE`** *(18 Dec, 5-seed)* | 1.0% FPR | 0.8096 | 77.22 ± 1.53% | 0.984 ± 0.028% | 0.8340 | 90.66% | 44.24% | 7.29% |
+| **`SAGE`** *(18 Dec, 5-seed)* | **≤ 0.1% FPR** | 0.9779 | **49.46 ± 2.85%** | **0.063 ± 0.012%** | 0.6591 | **98.99%** | **88.94%** | **44.62%** |
+| **`ATTN`** *(18 Dec, 5-seed)* | Normal (`τ*`) | 0.5720 | 86.45 ± 0.34% | 2.87 ± 0.28% | 0.8247 | 78.85% | — | — |
+| **`ATTN`** *(18 Dec, 5-seed)* | 1.0% FPR | 0.8192 | 75.28 ± 1.31% | 1.000 ± 0.050% | 0.8210 | 90.29% | 43.22% | 7.02% |
+| **`ATTN`** *(18 Dec, 5-seed)* | **≤ 0.1% FPR** | 0.9786 | 49.07 ± 2.13% | 0.069 ± 0.016% | 0.6556 | 98.88% | 87.90% | 42.47% |
+| **`SAGE_GUARD`** *(18 Dec, 5-seed)* | **≤ 0.1% FPR** | 0.9724 | **50.28 ± 1.18%** | **0.067 ± 0.007%** | — | 98.93% | 88.38% | 43.09% |
+| `XGBStacker` *(30 Nov, S42)* | Normal (`τ*`) | 0.8800 | 62.47% | 1.69% | 0.7093 | — | — | — |
+| `XGBStacker` *(30 Nov, S42)* | ≤ 0.1% FPR | — | 32.57% | 0.113% | — | — | — | — |
+| `CVaR pAUC` *(30 Nov, S42)* | Normal (`τ*`) | 0.6550 | 57.44% | 3.92% | 0.6075 | — | — | — |
+| `CVaR pAUC` *(30 Nov, S42)* | ≤ 0.1% FPR | — | 4.99% | 0.107% | — | — | — | — |
+
+*\*Empirical precision is directly measured at the 18 December natural test prevalence (`15,122 / 137,450 = 11.00%`). Columns `π = 1%` and `π = 0.1%` report Bayes-adjusted precision at realistic DNS resolver malware base rates. Fields marked `—` were not emitted separately in the corresponding summary artefact.*
+
+**Confusion-Matrix Analysis at Normal `τ*` (18 December 5-Seed Mean, `N = 137,450`):**
+
+- **`HeteroGNN (SAGE)`:** `TP = 13,312`, `FP = 3,363`, `FN = 1,810`, `TN = 118,965` (`88.03%` recall, `2.75%` FPR).
+- **`HeteroGNN (ATTN)`:** `TP = 13,073`, `FP = 3,513`, `FN = 2,049`, `TN = 118,815` (`86.45%` recall, `2.87%` FPR).
+
+Moving `SAGE` from `τ* = 0.5520` to the `≤ 0.1%` FPR operating point (`τ = 0.9779`) reduces false positives by **more than 43×** (from `3,363` to `~77` false alarms per `122,328` benign domains), doubles Bayes precision at `π = 1.0%` (`44.24%` at `1%` FPR → **`88.94%`** at `0.1%` FPR), and still blocks nearly half of all malicious domains automatically.
+
+**Threat-Family and Feed Composition of Certified RPZ Blocks (18 December, `gnn_sage_random_seed_42.pt`):** Across the **7,656** domains blocked at `τ = 0.9806` (`5.57%` of the `137,450` test cohort), known malware families accounted for `2,534` domains (led by `QakBot: 1,106`, `Cobalt Strike: 303`, `Prometei: 206`, `CryptBot: 177`, `IcedID: 132`, `Vidar: 121`, `Chrysaor: 82`, `Astaroth: 40` and `Nanocore RAT: 29`), while `5,122` carried `unknown` family tags from upstream blocklists. By provenance source, emitted blocks originated primarily from `ThreatFox` (`2,480`), `Steven Black` (`2,313`), `The Firebog` (`1,178`), community-maintained blocklist repositories (`1,124`), `MISP` (`251`), `URLhaus` (`160`) and `Spam404` (`64`), with minimal overlap against benign lists (`Cisco Umbrella`: `61`, `benign_groundtruth2312`: `13`, `alexa`: `12`).
+
+---
+
+## 8.3 Generalisation Across Split Regimes, Drift and Source Provenance (`O2` — 30 November Reference Run)
+
+**Question Addressed:** *Does graph performance reflect genuine infrastructure generalisation, or does it collapse under subdomain-cluster isolation, strict chronological shift or source-collection bias?*
+
+Because the 18 December run halted prior to Stage 4b, Table 8.5 reports the complete 5-seed **30 November 2026 reference run**, ordered from the most optimistic split (`random`) to the strictest (`time`), showing **both** normal (`τ*`) and `@0.1%` FPR behaviour.
+
+### Table 8.5: Cross-Split Generalisation — Optimistic Random to Chronological Holdout
+
+| Split | Model | ROC-AUC | F1 Score | PR-AUC | `τ*` | Normal TPR / FPR | @0.1% TPR / FPR |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| `random` | `SAGE` | 0.9164 ± 0.0191 | 0.6239 ± 0.0385 | 0.6648 | 0.6480 | 61.59% / 4.55% | 6.81% / 0.091% |
+| `random` | `ATTN` | 0.9038 ± 0.0210 | 0.6054 ± 0.0213 | 0.6483 | 0.6130 | 55.76% / 3.52% | 8.34% / 0.108% |
+| `group` | `SAGE` | 0.9114 ± 0.0237 | 0.5060 ± 0.1134 | 0.7017 | 0.6280 | 38.93% / 2.06% | 3.10% / 0.057% |
+| `group` | `ATTN` | 0.8861 ± 0.0172 | 0.6157 ± 0.0762 | 0.6692 | 0.5500 | 60.61% / 6.32% | 12.81% / 0.567% |
+| `apex_cluster` | `SAGE` | 0.9060 ± 0.0270 | 0.6102 ± 0.0505 | 0.6375 | 0.6800 | 58.32% / 3.98% | 9.44% / 0.223% |
+| `apex_cluster` | `ATTN` | 0.8828 ± 0.0362 | 0.5722 ± 0.0614 | 0.6046 | 0.5960 | 60.56% / 6.52% | 15.17% / 0.348% |
+| **`time`** | `SAGE` | 0.7066 ± 0.0585 | **0.0463 ± 0.0069** | 0.0290 | 0.8640 | 79.36% / 48.00% | 28.98% / 13.492% |
+| **`time`** | `ATTN` | 0.7494 ± 0.0380 | 0.0663 ± 0.0045 | 0.0348 | 0.8210 | 57.41% / 22.71% | 8.14% / 3.757% |
+
+*Data-integrity note:* In the 30 November `group` split, all 5 `ATTN` seeds converged cleanly (`0.8902, 0.9156, 0.8844, 0.8761, 0.8641`); Seed 777 achieved `0.8761` ROC-AUC rather than lower values seen in earlier pre-Phase-2 drafts.
+
+**Interpretation:**
+
+1. **Strong Spatial and Structural Generalisation (`group` & `apex_cluster`):** Holding out entire connected infrastructure components (`group`) and shared apex-domain equivalence classes (`apex_cluster`) reduces `SAGE` ROC-AUC by only **`0.0050–0.0104`** relative to `random` (`0.9164 → 0.9114 / 0.9060`). Thus, high random-split performance is **not** an artefact of subdomain sibling memorisation.
+2. **Temporal Cold-Start Failure (`O2: NOT MET`):** Under strict chronological holdout with future infrastructure edges masked, `SAGE` F1 falls from `0.6239` to **`0.0463`** (gap `0.5776`), and `ATTN` falls from `0.6054` to `0.0663` (`0.7494` ROC-AUC). Equally telling, the validation-calibrated `0.1%` threshold experiences severe FPR drift (`13.492%` `SAGE`, `3.757%` `ATTN`), demonstrating both graph cold-start and score-calibration shift across time.
+3. **Continual Streaming Data Boundary:** Multi-month continual learning evaluation (`09_streaming_eval.py`) exited with `BLOCKED_INSUFFICIENT_DATA` because only **1 of 8 monthly windows** (`2023-12`: `453,032` records — `6,471` malicious, `446,561` benign) contains both classes simultaneously.
+
+**Source Provenance and Shortcut Audits (`08_provenance_checks.py`):**
+
+- **Benign Source Divergence:** Cisco Umbrella vs. CESNET benign separability reached **`0.9289` ROC-AUC**, flagging strong collection-source shift that motivates `GRL + Deep CORAL` invariance.
+- **Cross-Source Transfer (LOMSO — Primary Feed `ThreatFox`):** Zero-shot transfer degraded sharply relative to in-distribution scores (`XGBoost`: `0.7525`, `TF-IDF`: `0.5883`, `GNN`: `0.5366`), confirming feed-specific infrastructure signatures.
+- **Missingness-Flag Shortcut Check:** Zeroing all explicit missingness indicators (`no_ip`, `no_rdap`, `no_tls`) shifted ROC-AUC by only **−0.0013** (`0.9467 → 0.9454`), ruling out collection-artefact shortcuts as the primary signal.
+- **Infrastructure Sharing Signal (`degree ≥ 2`):** Malicious domains concentrate heavily on shared infrastructure for `uses_ns` (**`73.9%`** malicious vs. `42.8%` benign; `51,941` shared nodes), `registered_by` (**`72.3%`** vs. `33.0%`; `3,282` shared nodes) and `resolves_to` (**`49.8%`** vs. `39.8%`; `137,155` shared nodes), whereas benign domains dominate shared TLS certificates (`uses_cert`: `47.9%` benign vs. `20.9%` malicious; `55,812` shared nodes).
+
+---
+
+## 8.4 System Performance, Pareto Frontier and Certified BIND RPZ Deployment (`O1`, `O4` — 18–21 December Production Run)
+
+**Question Addressed:** *Can a 2.77-million-node GNN serve recursive DNS queries within a strict CPU latency budget and emit mathematically certified firewall blocks?*
+
+### CPU Inference Latency and Root-Cause Optimisation (`O4`)
+
+Initial 18 December CPU profiling recorded `61.27–67.57 ms` per query because feature lookup executed `df.iloc[batch_domains]` against a 73-column Pandas DataFrame inside the timed path (`52.32 ms`). Replacing row slicing with pre-aligned tensor indexing (`x_table[batch_domains]`) reduced feature lookup to **0.01 ms** — a **>5,000×** lookup speedup — and cut end-to-end single-query CPU latency to **7.65 ms mean / 18.26 ms P95** (`gnn_sage_random_seed_42.pt`, `50` measured queries, `5` warmup, Dual-Socket Intel Xeon Gold 6430, PyTorch `2.13.0+cu129`).
+
+### Table 8.6: CPU-Only Inference Latency (ms / Query)
+
+| Batch | Thr. | Budget | Feat. | Ego Build | Forward | Mean | Median | P95 | P99 |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **1** | **1** | **`[5, 2]`** | **0.01** | **4.64** | **2.99** | **7.65** | **5.27** | **18.26** | **19.43** |
+| 1 | 1 | `[10, 5]` | 0.01 | 4.70 | 2.95 | 7.66 | 5.17 | 19.22 | 20.79 |
+| 1 | 1 | `[30, 20]` | 0.01 | 4.82 | 3.57 | 8.39 | 5.79 | 21.08 | 23.07 |
+| 1 | 1 | `unconstrained` | 0.01 | 117.25 | 548.53 | 665.79 | 12.12 | 3875.43 | 4587.99 |
+| 1 | 32 | `[5, 2]` | 0.01 | 6.16 | 8.46 | 14.63 | 13.83 | 26.89 | 30.75 |
+| 1 | 32 | `unconstrained` | 0.01 | 124.30 | 89.19 | 213.50 | 18.50 | 1187.91 | 1349.58 |
+| 32 | 1 | `[5, 2]` | 0.02 | 51.17 | 6.90 | 58.08 | 58.07 | 65.22 | 67.39 |
+| 32 | 1 | `unconstrained` | 0.04 | 1465.95 | 7134.24 | 8600.23 | 8469.54 | 11366.52 | 12127.44 |
+| 32 | 32 | `[5, 2]` | 0.03 | 53.03 | 10.96 | 64.02 | 63.87 | 72.58 | 73.70 |
+| **Stack** | **1** | **`[5, 2] + cache`** | — | — | — | **8.40** | **5.81** | **17.73** | — |
+
+### Table 8.7: Sampling-Budget Pareto Frontier and Prediction Fidelity (`BS = 1`, `T = 1`)
+
+| Budget | Mean (ms) | P95 (ms) | Cosine Sim. | Spearman `ρ` | Top-10% | MAD | Probe AUC (`Δ`) |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| **`[5, 2]`** | **7.65** | **18.26** | **0.99756** | **0.99443** | **90.0%** | 0.01034 | 0.9205 (`−0.0038`) |
+| `[5, 5]` | 7.80 | 19.19 | 0.99776 | 0.99549 | 90.0% | 0.00822 | 0.9205 (`−0.0038`) |
+| `[10, 5]` | 7.66 | 19.22 | 0.99777 | 0.99549 | 90.0% | 0.00822 | 0.9205 (`−0.0038`) |
+| `[15, 10]` | 8.11 | 20.33 | 0.99780 | 0.99529 | 90.0% | 0.00779 | 0.9205 (`−0.0038`) |
+| `[30, 20]` | 8.39 | 21.08 | 0.99781 | 0.99549 | 90.0% | 0.00762 | 0.9205 (`−0.0038`) |
+| `unconstrained` | 665.79 | 3875.43 | 1.00000 | 1.00000 | 100.0% | 0.00000 | 0.9242 (`0.0000`) |
+
+Bounded `[5, 2]` ego-subgraph sampling delivers an **87× mean** and **212× P95** latency reduction over `unconstrained` 2-hop traversal while retaining **0.9976 cosine similarity**, **0.9944 Spearman rank correlation** and `90.0%` top-tail overlap. Notably, single-threaded execution (`7.65 ms`) beats 32-thread execution (`14.63 ms`) for `BS = 1` because OpenMP barrier overhead exceeds the compute cost of a tiny ego-subgraph forward pass. For static GPU training memory, pre-flight verification confirmed the entire `2.77M`-node, `11.64M`-edge graph occupied only **`0.6609 GiB` VRAM** (`78.0208 GiB` headroom on A100-80GB).
+
+### Fail-Closed Certified BIND RPZ Generation (`O1`)
+
+Comparing Stage 10 across runs confirms the fail-closed certification gate functions exactly as designed:
+
+- **30 November Reference Run:** `BLOCKED_UNCERTIFIED_FPR` — realised holdout FPR of `0.181%` yielded a `0.238%` Wilson 95% upper bound (`> 0.100%`), so **`0` rules** were emitted.
+- **18 December Production Run (`gnn_sage_random_seed_42.pt`):** **`SUCCESS` (`certified_within_target = true`)** — calibrated threshold `0.9806` over `61,163` calibration negatives produced only **`44` false positives** across `61,164` independent certification negatives (**`0.072%` realised FPR**), giving a **`0.097%` exact Clopper-Pearson 95% upper bound (`≤ 0.100%`)** and emitting **`7,656` certified BIND RPZ rules** (`5.57%` of `137,450` test domains).
+
+---
+
+## 8.5 Adversarial Robustness and Security Evaluation (`O5` — 30 November Reference Run)
+
+**Question Addressed:** *How does `SHetGCN` degrade under targeted infrastructure evasion, and does `GNNGuard` cosine pruning protect it without distorting clean predictions?*
+
+Table 8.8 reports the 5-seed MintA Persistently Poisoned Target evaluation across all 4 modifiable surfaces (`ip`, `nameserver`, `registrar`, `certificate`; target purity `≥ 99%`) at attack budgets `k ∈ {1, 2, 5, 10}`.
+
+### Table 8.8: 4-Surface MintA Structural Evasion Against Undefended `SAGE` and `GNNGuard`
+
+| `k` | Clean F1 | Undef. F1 | `+Guard` F1 | `Δ_att` [95% CI] | Res. Gap [95% CI] | Def. Gain [95% CI] | Evas. | Recov. |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | 0.8025 ± 0.0061 | 0.8033 ± 0.0101 | 0.7668 ± 0.0326 | +0.0008 [−0.0027, +0.0043] | −0.0357 [−0.0657, −0.0035] | −0.0365 [−0.0677, −0.0030] | 6.91% | 417.1% |
+| **2** | 0.8025 ± 0.0061 | 0.8499 ± 0.0080 | 0.8104 ± 0.0265 | +0.0474 [+0.0440, +0.0503] | +0.0079 [−0.0206, +0.0306] | −0.0396 [−0.0683, −0.0169] | 1.63% | **82.1%** |
+| 5 | 0.8025 ± 0.0061 | 0.8743 ± 0.0049 | 0.8587 ± 0.0118 | +0.0718 [+0.0668, +0.0756] | +0.0562 [+0.0414, +0.0710] | −0.0156 [−0.0313, −0.0025] | 0.12% | 22.1% |
+| 10 | 0.8025 ± 0.0061 | 0.8741 ± 0.0045 | 0.8730 ± 0.0028 | +0.0716 [+0.0655, +0.0757] | +0.0705 [+0.0631, +0.0772] | −0.0011 [−0.0075, +0.0053] | 0.03% | 1.4% |
+
+**Candid Security Interpretation (Unpurified-Hub Artefact):** Although the nominal **O5** criterion (`≥ 70%` recovery at `k = 2`) records **`82.1%` (`MET`)**, inspecting the signed differences prevents over-claiming defence effectiveness. Attaching malicious domains to high-purity benign hubs (`Δ_att > 0` at `k ≥ 2`) actually *raised* undefended F1 (`0.8025 → 0.8743`) because unpurified hub message passing inflated recall (`0.823 → 0.918`) alongside false positives (`0.094% → 0.385%`). Because `Recovery Score` divides by `Δ_att`, it becomes degenerate when `Δ_att` is near zero (`417.1%` at `k = 1`). Meanwhile, negative `Defended Gain` (`−0.0365` to `−0.0156` at `k ≤ 5`) indicates slight `GNNGuard` over-pruning on small neighbourhoods before converging toward parity (`−0.0011`) at `k = 10`. Reporting signed differences alongside ratio metrics is therefore essential for rigorous adversarial evaluation.
+
+---
+
+## 8.6 Ablation Studies and Stop-Rule Analysis (30 November Reference Run)
+
+**Question Addressed:** *Which architectural layers and entity relations contribute statistically indispensable signal beyond random seed noise?*
+
+Table 8.9 reports 11 reduced-budget 5-seed ablations (`30` epochs, fixed LR `0.005`, patience `10`) with Holm-Bonferroni correction across 10 paired comparisons against `full_sage` (`0.9788 ± 0.0005` ROC-AUC).
+
+### Table 8.9: Systematic Topological and Feature Ablation Suite (Holm-Bonferroni Adjusted)
+
+| Configuration | ROC-AUC | F1 Score | PR-AUC | `Δ` AUC | Holm-Bonferroni Status |
+|:---|:---:|:---:|:---:|:---:|:---|
+| `full_sage` *(Ref.)* | 0.9788 ± 0.0005 | 0.7867 ± 0.0075 | 0.8956 ± 0.0023 | 0.0000 | Reference Baseline |
+| `sage_guard_clean` | **0.9794 ± 0.0005** | **0.7926 ± 0.0086** | **0.8975 ± 0.0024** | +0.0006 | No overhead (`p = 0.0262 > 0.0083`) |
+| `no_registrars` | 0.9790 ± 0.0007 | 0.7917 ± 0.0059 | 0.8961 ± 0.0038 | +0.0002 | Not sig. (`p = 0.7135`) |
+| `no_asn` | 0.9785 ± 0.0014 | 0.7867 ± 0.0139 | 0.8938 ± 0.0047 | −0.0003 | Not sig. (`p = 0.5490`) |
+| `cert_coissue_key` | 0.9783 ± 0.0012 | 0.7888 ± 0.0064 | 0.8932 ± 0.0049 | −0.0005 | Not sig. (`p = 0.2348`) |
+| `no_nameservers` | 0.9779 ± 0.0017 | 0.7850 ± 0.0110 | 0.8917 ± 0.0074 | −0.0009 | Not sig. (`p = 0.3630`) |
+| `no_certificates` | 0.9768 ± 0.0005 | 0.7821 ± 0.0054 | 0.8879 ± 0.0027 | −0.0020 | **Survives Holm (`p = 0.0005 ≤ 0.0063`)** |
+| `degree_mode_train_visible` | 0.9768 ± 0.0018 | 0.7784 ± 0.0181 | 0.8865 ± 0.0078 | −0.0020 | Not sig. (`p = 0.1207`) |
+| `attn_variant` | 0.9745 ± 0.0019 | 0.7767 ± 0.0101 | 0.8795 ± 0.0080 | −0.0043 | Nominal (`p = 0.0113 > 0.0071`) |
+| `graph_only_no_lexical` | 0.9707 ± 0.0012 | 0.7319 ± 0.0072 | 0.8616 ± 0.0046 | −0.0081 | **Survives Holm (`p = 0.0002 ≤ 0.0056`)** |
+| `mlp_no_edges` | 0.9551 ± 0.0016 | 0.7034 ± 0.0051 | 0.7832 ± 0.0061 | −0.0237 | **Survives Holm (`p = 0.0000 ≤ 0.0050`)** |
+
+Only **three** ablations survive strict Holm-Bonferroni correction, establishing a clear hierarchy of inductive bias: **(1) relational graph edges** (`mlp_no_edges`: **−0.0237 ROC-AUC**, −0.0833 F1), **(2) lexical domain features** (`graph_only_no_lexical`: **−0.0081 ROC-AUC**, −0.0548 F1) and **(3) TLS certificate topology** (`no_certificates`: **−0.0020 ROC-AUC**). Removing `registrars`, `asn` or `nameservers` individually causes insignificant drops (≤ 0.0009), reflecting partial redundancy across co-hosted infrastructure signals, while `sage_guard_clean` slightly improves clean metrics (+0.0006).
+
+**Stage 4e Pre-Committed Stop Rules (`04b_stop_rules.py`):** Under the pre-committed criterion `Δ TPR ≥ +3.0 pp` at 0.1% FPR with 95% CI > 0 (against the 30 November `gnn_attn_random_seed_42.pt` baseline of 1.41% TPR), both targeted low-FPR upgrades achieved **`POSITIVE_RESULT`**:
+
+- **`EmbeddingXGBStacker`:** `32.57%` TPR (`+31.16 pp`, `95% CI: [+30.38, +31.91]`, `ROC-AUC = 0.9563`, `PR-AUC = 0.8132`, `F1 = 0.7093`, realised FPR `0.113%`).
+- **`CVaR Top-K pAUC Fine-Tuning`:** `4.99%` TPR (`+3.58 pp`, `95% CI: [+3.30, +3.87]`, `ROC-AUC = 0.9022`, `PR-AUC = 0.6350`, `F1 = 0.6075`, realised FPR `0.107%`).
+
+---
+
+## 8.7 Discussion: Synthesis, Threats to Validity and Limitations
+
+### Key Scientific and Engineering Insights
+
+- **Complementary Multi-Modal Signal:** Neither isolated lexical encoders (`1d_cnn_dga`: `0.9388`) nor feature-only MLPs (`mlp_no_edges`: `0.8602`) nor even tabular+lexical boosted trees (`xgboost_tabular_lexical`: `0.9656`) match the dual-tier heterogeneous GNN (`0.9866–0.9872`). The Holm-Bonferroni ablation suite confirms graph edges, lexical syntax and TLS certificate co-issuance form a non-redundant triad.
+- **Simple Mean/Gated Aggregation Beats Heavy Attention:** `SHetGCN` consistently edges out `HGTConv` in both full-budget December runs (`+0.0032` ROC-AUC, `p = 1.47e-53`) and reduced-budget ablations (`+0.0043`), while keeping memory and CPU latency minimal.
+- **Software Engineering Unlocks Operational Feasibility:** The single largest serving speedup came not from model compression, but from removing a 73-column Pandas `df.iloc` bottleneck (52.32 ms → 0.01 ms), paired with bounded `[5, 2]` CSR sampling (665.79 ms → 7.65 ms).
+
+### Threats to Validity
+
+- **Construct Validity:** Operating at fixed `0.1%` FPR assumes static test prevalence maps cleanly to resolver traffic; Bayes adjustment (`pi = 1%`, `pi = 0.1%`) mitigates but does not replace live resolver measurements. Similarly, `Recovery Score` alone can mislead when `Delta_att > 0`; signed differences (`Delta_att`, `Residual Gap`, `Defended Gain`) must accompany ratio metrics.
+- **Internal Validity:** Paired comparisons across random splits share overlapping test cohorts across seeds, though per-seed bootstrap and McNemar tests remain consistent (`5/5` vs. `XGBoost`, `4/5` vs. `ATTN`). The unpurified-hub artefact in Section 8.5 further demonstrates the sensitivity of graph-poisoning metrics to hub-selection purity.
+- **External Validity:** DomainRadar v2 combines curated benign lists (Umbrella, CESNET, Alexa) with threat feeds (`ThreatFox`, `URLhaus`, `MISP`). High Umbrella-vs.-CESNET separability (`0.9289` ROC-AUC) and modest LOMSO transfer (`0.5366–0.7525`) indicate that absolute scores will shift on proprietary enterprise DNS telemetry.
+- **Ecological and Adaptive-Adversary Validity:** Static 2-hop snapshots ignore live TTL churn, fast-flux rotation and adversaries who deliberately purchase reputable CDNs or co-host behind shared registrars while minimising lexical entropy.
+
+### Operational and Hardware Limitations
+
+1. **Cross-Run Reporting Boundary & A100 Hardware Fault:** At `05:09:52 IST` on 18 December (~10 hours into continuous FP32 load during `Dom-BERT-Lite`), PyTorch raised `CUDA error: unknown error` and the A100 dropped off the driver (leaving only the 4 GiB T400 visible as device 0) until a system reboot at `09:22:56 IST`. Following a subsequent reboot on 20 December, the A100 remained absent from `nvidia-smi`. Per-epoch checkpointing preserved all Stage 3 and Stage 4a artefacts cleanly, but December re-runs of `time`, `group`, `apex_cluster`, `ablation` and `attack_eval` — plus completion of `Dom-BERT-Lite` — await A100 restoration.
+2. **Single Mixed Monthly Window:** Because only `2023-12` contains both malicious and benign labels in the aligned cohort, continual streaming evaluation remains `BLOCKED_INSUFFICIENT_DATA` until multi-month balanced telemetry is ingested.
+
+### Recommendations for Operational Deployment
+
+1. Deploy `SHetGCN (SAGE)` (or `SAGE_GUARD` when adversarial exposure is expected) using single-threaded `[5, 2]` CSR CPU inference (`7.65 ms` mean, `8.40 ms` full stack) behind fail-closed Clopper-Pearson RPZ certification (`FPR <= 0.1%`).
+2. Pair static RPZ emission with **scheduled periodic retraining and threshold recalibration**, since chronological holdout (`O2`) shows that un-refreshed GNN thresholds suffer severe FPR drift on unseen future domains.
+3. Evaluate `EmbeddingXGBStacker` on the December `9.16L` embeddings once GPU capacity returns, given its `+31.16 pp` `@0.1%` FPR recall gain in the 30 November stop-rule audit.
 
 ---
 
@@ -597,7 +823,7 @@ Building a scoped web interface for SOC analysts to inspect flagged domain ego-s
 
 ## 9.3 Final Remarks
 
-Malicious-HDG demonstrates how deep graph learning can be engineered for high-stakes cybersecurity operations without sacrificing scientific discipline or practical deployability. By pairing leak-free graph construction, multi-modal feature design, strict FP32 training on the ISRO A100 cluster and fail-closed CPU RPZ certification, the platform provides a reproducible foundation ready to incorporate final 9.31 Lakh experimental benchmarks upon completion.
+Malicious-HDG demonstrates how deep graph learning can be engineered for high-stakes cybersecurity operations without sacrificing scientific discipline or practical deployability. By pairing leak-free graph construction, multi-modal feature design, strict FP32 training on the ISRO A100 cluster and fail-closed CPU RPZ certification, the system achieved **0.9866–0.9872 ROC-AUC**, **49.46%–50.28% TPR at <= 0.1% FPR**, **7,656 certified BIND RPZ rules** and **7.65 ms single-query CPU inference** on the 9.16 Lakh DomainRadar v2 cohort.
 
 ---
 
