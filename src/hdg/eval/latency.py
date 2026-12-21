@@ -251,6 +251,9 @@ def benchmark_cpu_query_latency(
     forward_times_ms: List[float] = []
     end_to_end_times_ms: List[float] = []
 
+    primary_nt = "fqdn" if "fqdn" in data.node_types else "domain"
+    x_table = data[primary_nt].x if (primary_nt in data.node_types and hasattr(data[primary_nt], "x")) else None
+
     for b_idx in range(n_batches):
         start_idx = b_idx * batch_size
         batch_domains = query_domain_indices[start_idx : start_idx + batch_size].tolist()
@@ -259,8 +262,11 @@ def benchmark_cpu_query_latency(
 
         t0 = time.perf_counter()
 
-        # 1. Feature lookup simulation
-        _ = df.iloc[batch_domains]
+        # 1. Feature lookup simulation (pre-indexed feature tensor instead of 73-col DataFrame .iloc)
+        if x_table is not None:
+            _ = x_table[batch_domains]
+        else:
+            _ = df.iloc[batch_domains]
         t1 = time.perf_counter()
 
         # 2. Ego-subgraph extraction with bounded neighbor sampling & hub cache
