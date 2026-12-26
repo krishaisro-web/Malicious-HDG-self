@@ -1,31 +1,98 @@
-Malicious-HDG — Attribution and Modifications Notice
+========================================================================
+NOTICES AND THIRD-PARTY ATTRIBUTIONS — Malicious-HDG
+========================================================================
 
-Original Work
-  Licensed under the MIT License:
+SPDX-License-Identifier: MIT
+
+------------------------------------------------------------------------
+1. PROJECT COPYRIGHT AND DERIVATIVE WORK NOTICE
+------------------------------------------------------------------------
+
+Original Baseline Software (MIT License)
   Copyright (c) 2026 ps-learner
+  All rights reserved under the terms of the MIT License (see LICENSE).
 
-Modifications and Extensions
-  Licensed under the MIT License:
+Derivative Modifications and Extensions (MIT License)
   Copyright (c) 2026 Antala Krisha Bharatkumar
+  All rights reserved under the terms of the MIT License (see LICENSE).
 
-  This derivative codebase substantially extends the original project with:
-  - Leak-free dual-tier heterogeneous information network (fqdn -> apex_domain)
-    construction, vectorized scaling and disjoint multi-split protocols
-    (random, temporal, bipartite group and apex-cluster).
-  - Multi-modal node feature schemas, CharCNN, IIF/hub-gated message passing
-    (SHetGCN / HGTConv), GNNGuard cosine edge pruning, Focal Loss, temperature
-    scaling, CVaR pAUC fine-tuning and EmbeddingXGBStacker.
-  - Strict FP32 A100 GPU adaptation, memory/scatter patches and HP thin-client
-    CPU execution profile.
-  - Controlled ablations, MintA structural evasion evaluation, provenance and
-    streaming drift audits, bounded CPU ego-subgraph serving benchmark and
-    Clopper-Pearson fail-closed BIND RPZ emission.
-  - Technical documentation, unit test suite and reporting assets prepared
-    during an internship at Space Applications Centre (ISRO), Ahmedabad.
-    Note: institutional copyright or internal distribution rules, if any,
-    govern official institutional deliverables separately.
+Summary of Modifications Made to the Original Baseline:
+  - Refactored codebase into the modular src/hdg/ package and numbered
+    pipeline/ stages (00 through 11) with dedicated configs/ profiles.
+  - Replaced legacy flat-e2LD snapshot graphs with a leak-free dual-tier
+    Heterogeneous Information Network (fqdn -> apex_domain) featuring
+    vectorized construction, train-only standardization and four disjoint
+    split protocols (random, temporal, bipartite group and apex-cluster).
+  - Implemented multi-modal node schemas, TLD-stripped CharCNN, IIF and
+    hub-gated SHetGCN / HGTConv message passing, GNNGuard cosine edge
+    pruning, CompletenessGate, Focal Loss, temperature scaling, CVaR
+    partial-AUC fine-tuning and EmbeddingXGBStacker.
+  - Added strict FP32 A100 GPU adaptation, memory/scatter patches and
+    low-resource HP Thin Client CPU execution support.
+  - Added controlled ablations, MintA structural evasion evaluation,
+    source-provenance and streaming drift audits, bounded CSR CPU
+    ego-subgraph latency benchmarking and exact 95% Clopper-Pearson
+    fail-closed BIND RPZ rule emission.
+  - Added schema-faithful synthetic fixtures, unit/integration test
+    suite, operational documentation and reporting assets.
 
-Third-Party Dataset Attribution
-  The pipeline operates on Zenodo DomainRadar v2 (Hranicky et al., Data in
-  Brief, 2025; CC-BY 4.0). Raw dataset files are NOT included in this codebase
-  and remain governed by their upstream license and feed terms.
+Notice of Context & Non-Endorsement:
+  Modifications were developed during a student research internship at
+  the Space Applications Centre (ISRO), Ahmedabad (07 September 2026 to
+  31 December 2026). This repository is NOT an official ISRO release,
+  does not grant any rights to ISRO trademarks or logos, and any
+  official institutional deliverables remain governed separately by
+  applicable institutional policies.
+
+------------------------------------------------------------------------
+2. THIRD-PARTY DATASET ATTRIBUTION (NOT REDISTRIBUTED)
+------------------------------------------------------------------------
+
+Zenodo DomainRadar v2
+  Citation : Hranicky, R., et al., "DomainRadar: A Large-Scale
+             Multi-Modal Dataset of Malicious and Benign Domains,"
+             Data in Brief, 2025.
+             DOI: https://doi.org/10.1016/j.dib.2025.112062
+             Dataset: https://doi.org/10.5281/zenodo.14332167
+  License  : Creative Commons Attribution 4.0 International (CC-BY 4.0)
+             https://creativecommons.org/licenses/by/4.0/
+  Scope    : Raw dataset files are NOT included in this repository.
+             Users must download the dataset independently and comply
+             with CC-BY 4.0 and upstream threat-feed terms.
+
+------------------------------------------------------------------------
+3. KEY THIRD-PARTY SOFTWARE DEPENDENCIES (NOT BUNDLED)
+------------------------------------------------------------------------
+
+This repository declares runtime dependencies via pyproject.toml and
+requirements-lock.txt rather than vendoring their source code. Core
+dependencies include (check each installed package's own METADATA /
+LICENSE file for exact copyright text):
+
+  Package            License (typical)         Purpose
+  -----------------  ------------------------  -------------------------
+  torch              BSD-3-Clause              Deep learning runtime
+  torch-geometric    MIT                       Heterogeneous GNN layers
+  numpy              BSD-3-Clause              Numerical arrays
+  scipy              BSD-3-Clause              Exact CI & statistics
+  pandas             BSD-3-Clause              Tabular processing
+  scikit-learn       BSD-3-Clause              Baselines & metrics
+  xgboost            Apache-2.0                Gradient boosting
+  statsmodels        BSD-3-Clause              Exact McNemar tests
+  pyarrow            Apache-2.0                Parquet I/O
+  tldextract         BSD-3-Clause              e2LD / apex extraction
+  ijson              BSD-3-Clause              Streaming JSON parser
+  pyyaml             MIT                       YAML config loader
+  matplotlib         PSF-based                 Charts & diagnostics
+  seaborn            BSD-3-Clause              Statistical plots
+  tqdm               MPL-2.0 / MIT             Progress indicators
+  pytest (dev)       MIT                       Unit/integration testing
+
+------------------------------------------------------------------------
+4. WARRANTY DISCLAIMER
+------------------------------------------------------------------------
+
+Refer to the LICENSE file for the full MIT License terms, permission
+notice and "AS IS" warranty disclaimer. Note that the MIT License does
+not require a separate NOTICE file; this file is provided as a courtesy
+to preserve clear attribution for derivative works and external data.

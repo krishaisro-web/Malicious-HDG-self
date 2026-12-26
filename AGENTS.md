@@ -1,80 +1,77 @@
-# Malicious-HDG Agent Operational Instructions
+# AGENTS.md — Malicious-HDG
 
-> **MANDATE**: Read this file first before inspecting code, diagnosing issues or running pipeline commands. For historical release details and root-cause logs, see [`CHANGELOG.md`](CHANGELOG.md) and [`docs/README.md`](docs/README.md).
+Canonical operational rulebook for AI coding agents working in this repository. Keep this file lean; historical context, empirical facts and open issues live in [`MEMORY.md`](MEMORY.md).
 
----
-
-## 1. Execution Cluster & Environment
-
-- **Node**: ISRO Thin Client Server `odpd-lcws-a100-2024-01` (RHEL 9.4, Kernel `5.14.0-427.13.1.el9_4.x86_64`).
-- **CPU / RAM**: Dual-Socket Intel Xeon Gold 6430 (64 cores / 128 threads), 503.57 GB RAM, 64 GB swap.
-- **Active Path / Env**: `/home/rohit/Malicious-HDG-self`, Conda env `zeekGNN` (Python `3.10.20`).
-  - *Version note*: `env_manifest.json` & Nov latency log report PyTorch `2.5.1+cu121`; Dec latency logs report PyTorch `2.13.0+cu129`.
-- **Storage**: `/home` (~24 GB free — code, checkpoints, lightweight results); `/data/rohit-Malicious-HDG` (~17.6 TB free — raw datasets/large artifacts).
-- **GPUs**: GPU 0 = NVIDIA A100-80GB PCIe (79.25 GiB, dedicated); GPU 1 = NVIDIA T400-4GB (bypassed via `CUDA_VISIBLE_DEVICES=0`).
-
----
-
-## 2. Hardware Boundaries & Protocol Rules
-
-1. **Dedicated A100 Cap**: Background vLLM daemon (PID 57310) stopped; `export HDG_GPU_MEMORY_FRACTION=0.95` (~75.29 GiB usable). Old 6 GB / 35% co-tenant caps are obsolete.
-2. **Strict FP32**: `allow_tf32 = False` for matmul and cuDNN. No BF16 or FP16 AMP (preserves tail logits near threshold and GNNGuard cosine pruning $\varepsilon = 10^{-8}$).
-3. **Output Isolation**: GPU outputs write exclusively to `results/real_gpu/` and `artifacts/checkpoints/real_gpu/`. `results/real/` is frozen reference data.
-4. **CPU-Only Latency**: Stage 07 (`pipeline/07_latency_eval.py`) runs strictly on `--device cpu` to reflect commodity DNS resolver serving.
-5. **Phase-1 Pilot Archive**: 100k pilot artifacts live under `data/processed/archive_100k_pilot/`, `results/archive_100k_pilot/` and `artifacts/checkpoints/archive_100k_pilot/`.
-
----
-
-## 3. Verified Full-Scale Dataset & Graph Footprint
-
-Source: Zenodo DomainRadar v2 (natural class balance preserved, `benign_ratio: null`).
-
-- **Records**: `931,153` raw JSON rows → **`916,326` unique FQDNs** (`100,809` malware / `815,517` benign; `11.00%`, `8.09:1`).
-- **Dual-Tier HIN (`preflight_verification.json`)**:
-  - Nodes (**`2,768,929` total**): `fqdn` `916,326`, `apex_domain` `503,132`, `ip` `789,958`, `nameserver` `154,978`, `registrar` `5,484`, `asn` `15,486`, `certificate` `383,565`.
-  - Edges (**`11,642,748` total**): across **16 relation types**.
-  - Static GPU VRAM: `0.6609 GiB` (`78.0208 GiB` headroom on A100).
-
----
-
-## 4. Key Permanent Patches (See `CHANGELOG.md` for Full History)
-
-- `src/hdg/device.py`: Native `index_add_`/`index_reduce_` scatter fallback patch (eliminates 1.33 GiB PyG broadcast spike).
-- `src/hdg/models/hetero_gnn.py`: Removed `checkpoint()` in 2-layer forward pass + `zero_grad(set_to_none=True)` (cut 100k peak VRAM 7.52 → 4.43 GiB).
-- `src/hdg/data/graph.py` & `splits.py`: Column-list indexing (~30× faster build), NumPy `np.bincount`/mask scaling and vectorized bipartite group splitting.
-- `src/hdg/training/train.py` & `pipeline/04_train_gnn.py`: Precomputed `val_true`, periodic `empty_cache()`, `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` and JSON-based multi-seed resume.
-- `src/hdg/metrics.py` & `pipeline/04_train_gnn.py`: Random-split guard and length checks preventing cross-split paired-test crashes.
-- `src/hdg/eval/latency.py`: Pre-indexed tensor lookup (`x_table[batch_domains]`) replacing Pandas DataFrame row slicing (`7.65 ms` mean `[5,2]` single-thread CPU).
-- `tools/verify_gpu_graph.py`: Fixed `real_data_dev` binding and status check.
-
----
-
-## 5. End-to-End Pipeline Commands
+## Setup & Verification Commands
 
 ```bash
-cd /home/rohit/Malicious-HDG-self
+# Tests (CPU, fast)
+pytest tests/ -v
+
+# End-to-end fixture smoke run (CPU, ~3 min)
+python -m pipeline.run_all --fixture --smoke
+
+# Full GPU production run (dedicated A100, strict FP32)
 export CUDA_VISIBLE_DEVICES=0
 export HDG_GPU_MEMORY_FRACTION=0.95
-
-# Full orchestrated run:
 bash pipeline/run_real_gpu.sh --device cuda
+
+# CPU server / low-RAM thin client profiles
+bash pipeline/run_real.sh
+bash pipeline/run_real.sh --thin-client
+
+# Stage 00 preflight checks
+bash tools/check_system.sh
+python tools/verify_gpu_graph.py
+python tools/verify_device_parity.py
 ```
+
+## Boundaries
+
+### Always
+- Enforce **strict FP32** on GPU (`allow_tf32 = False` for matmul and cuDNN; no BF16/FP16 AMP) to protect low-FPR tail logits and `GNNGuard` cosine pruning (`eps = 1e-8`).
+- Run Stage 07 (`pipeline/07_latency_eval.py`) strictly with `--device cpu`.
+- Write GPU outputs exclusively to `results/real_gpu/` and `artifacts/checkpoints/real_gpu/`.
+- Use `TrainOnlyStandardizer` and `DataSplits.assert_disjoint()` on every new split or feature pipeline.
+- Verify changes with `pytest tests/ -v` (or the narrowest relevant test module).
+- Preserve original `Copyright (c) 2026 ps-learner` attribution in `LICENSE`.
+
+### Ask First
+- Modifying `configs/default.yaml`, split logic, calibration gates or RPZ emission thresholds.
+- Adding new Python dependencies or altering `requirements-lock.txt` / `pyproject.toml`.
+- Running full-scale GPU training, pushing commits to remote or deleting remote branches.
+- Editing or removing anything inside `docs/reports/` top-level originals or `docs/reports/reference/`.
+
+### Never
+- Default CLI `--device` to `auto` or silently fall back between CPU and GPU; never mix CPU and GPU runs inside paired statistical tests.
+- Overwrite or modify frozen reference outputs in `results/real/`.
+- Commit raw datasets (`data/raw/`), secrets, credentials, tokens or local scratch artifacts.
+- Mention `git`, `GitHub`, branches, commits, hashes, PRs, merges, server hostnames, OS usernames, absolute paths, credentials or AI tools inside any ISRO submission deliverable under `docs/reports/deliverables/`.
+
+## Non-Obvious Architecture & Environment Rules
+
+- **Execution node:** Dual-Socket Xeon Gold 6430 (64 cores / 128 threads, 503.57 GB RAM, 64 GB swap), RHEL 9.4, Conda env `zeekGNN` (Python `3.10.20`). GPU 0 = A100-80GB PCIe (`CUDA_VISIBLE_DEVICES=0`, `HDG_GPU_MEMORY_FRACTION=0.95`); GPU 1 = T400-4GB (bypass).
+- **Storage split:** `/home` (~24 GB free — code, checkpoints, lightweight results); `/data/rohit-Malicious-HDG` (~17.6 TB free — raw datasets and large artifacts).
+- **Graph architecture:** Dual-tier HIN (`fqdn -> apex_domain -> infra`), **7 node types** and **16 directed relation types** (not 6/12). Do not collapse FQDNs to `e2LD`.
+- **Permanent patches (do not revert):** native `index_add_`/`index_reduce_` scatter fallback in `src/hdg/device.py`; no gradient `checkpoint()` in 2-layer `HeteroGNN.forward` + `zero_grad(set_to_none=True)`; vectorized graph build/scaling in `src/hdg/data/{graph,splits}.py`; random-split guard in `src/hdg/metrics.py`; pre-indexed `x_table` lookup in `src/hdg/eval/latency.py`.
+- **RPZ safety gate:** Stage 10 (`pipeline/10_emit_rpz.py --target-fpr 0.001`) splits validation negatives 50/50 into disjoint calibration and certification sets; if the exact 95% Clopper-Pearson upper bound exceeds `0.100%`, it fails closed with 0 rules emitted.
+
+## Pipeline Stage Map
 
 | Stage | Script | Purpose |
 | :--- | :--- | :--- |
-| 0a–0c | `tools/check_system.sh`, `verify_gpu_graph.py`, `verify_device_parity.py` | Hardware audit, VRAM check, CPU/GPU parity ($\lvert\Delta\rvert \le 0.005$) |
-| 1–2 | `pipeline.01_parse`, `02_build_graph` | Parse DomainRadar v2 JSON & build dual-tier HIN |
-| 5 | `pipeline.03_run_baselines` | Multi-seed baselines (11 non-GNN / published graph models) |
-| 6a–6d | `pipeline.04_train_gnn` (`random`/`time`/`group`/`apex_cluster`), `04b_stop_rules` | 5-seed GNN training, calibration & stop rules |
-| 7–8 | `pipeline.05_ablation`, `06_attack_eval` | Controlled ablations & MintA structural attacks + GNNGuard |
-| 9–11 | `pipeline.07_latency_eval` (`--device cpu`), `08_provenance_checks`, `09_streaming_eval` | CPU serving latency, provenance audits & streaming checks |
-| 12–13 | `pipeline.10_emit_rpz` (`--target-fpr 0.001`), `11_make_report` | Certified BIND RPZ output & dynamic summary report |
+| 00a–00c | `tools/check_system.sh`, `verify_gpu_graph.py`, `verify_device_parity.py` | Hardware audit, VRAM check, CPU/GPU parity (`|Δ| <= 0.005`) |
+| 01–02 | `pipeline/01_parse.py`, `02_build_graph.py` | Stream DomainRadar v2 JSON & build dual-tier HIN |
+| 03 | `pipeline/03_run_baselines.py` | 11 non-GNN & published graph baselines (5 seeds) |
+| 04a–04b | `pipeline/04_train_gnn.py`, `04b_stop_rules.py` | 5-seed GNN training (4 splits), calibration & stop rules |
+| 05–06 | `pipeline/05_ablation.py`, `06_attack_eval.py` | 11 ablations & 4-surface MintA attacks + `GNNGuard` |
+| 07–09 | `pipeline/07_latency_eval.py`, `08_provenance_checks.py`, `09_streaming_eval.py` | CPU serving latency, provenance & streaming audits |
+| 10–11 | `pipeline/10_emit_rpz.py`, `11_make_report.py` | Certified BIND RPZ output & dynamic report |
 
----
+## Progressive Disclosure
 
-## 6. Report Deliverables & Compliance Rules
-
-- **Submission Package**: `docs/reports/deliverables/` (`Malicious_HDG_Final_Report_Revised.{docx,pdf}`, `Malicious_HDG_Handover_Guide_Revised.{docx,pdf}`, `Malicious_HDG_1pager_PPT.{pptx,pdf}`, internal-only `REVIEW_NOTES.md`).
-- **Organized Figures**: `docs/reports/figures/` (see `docs/reports/figures/README.md` for full Figure 1–13 index, `mermaid_sources/` and `results/`).
-- **Originals Preserved**: Top-level files in `docs/reports/` and `docs/reports/reference/` stay untouched.
-- **ISRO Compliance Rule**: No submission deliverable may mention `git`, `GitHub`, branches, commits, commit hashes, PRs, merges, server hostnames, OS usernames, absolute paths, credentials or AI tools.
+- **Learned facts, discrepancies & pending work:** [`MEMORY.md`](MEMORY.md)
+- **Active results provenance map:** [`results/real_gpu/README.md`](results/real_gpu/README.md)
+- **Documentation & RFC specs:** [`docs/README.md`](docs/README.md)
+- **Report figures index (Fig 1–13):** [`docs/reports/figures/README.md`](docs/reports/figures/README.md)
+- **Historical changelog:** [`CHANGELOG.md`](CHANGELOG.md)
