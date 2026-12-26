@@ -1,0 +1,66 @@
+flowchart LR
+  subgraph inputs["Inputs"]
+    direction TB
+    domFeat["fqdn Features 30D\n+ Missingness [4D]"]
+    infraFeat["Infra Nodes\nIP 12D, NS 10D, ASN 10D\nReg 8D, Cert 10D, Apex 16D"]
+    asciiIn["ASCII Body [N, 64]\n(TLD-stripped uint8)"]
+    lexIn["Train-Fit TF-IDF SVD-32\n+ 1-Hop Infra Stats"]
+  end
+
+  subgraph encoders["Parallel Encoders -> 64D Latent"]
+    direction TB
+    typeProj["Per-Type Linear Proj.\n-> 64D (h_dom_0)"]
+    charCnn["CharCNNBranch\n(k=2,3,4,5 x 24ch -> 32D)\n+ char_fuse"]
+    domBert["Dom-BERT-Lite (Optional)\n(4L, 4H, d=32, off by default)\n+ char_tr_fuse"]
+    lexProj["lex_proj\n(Linear->LN->SiLU -> 64D)\n+ lex_fuse"]
+    domFeat --> typeProj
+    infraFeat --> typeProj
+    asciiIn --> charCnn
+    asciiIn -.-> domBert
+    lexIn --> lexProj
+  end
+
+  subgraph mp["2-Layer Message Passing"]
+    direction TB
+    convType["SHetGCN GatedSAGEConv\n(IIF-weighted Sigmoid Gates)\nor HGTConv (4 Heads)"]
+    guardMod["Optional GNNGuardLayer\n(Cosine >= 0.1, Learnable Beta)"]
+    convType --> guardMod
+  end
+
+  subgraph fusion["Fusion, Head and Base Objective"]
+    direction TB
+    compGate["CompletenessGate\n(h_dom_0 + 4D flags)"]
+    rawSkip["RawSkip\n(LN->SiLU -> 32D)"]
+    clsHead["Classifier Head\n(100D -> 32D -> 2 Logits)"]
+    objLoss["FocalLoss (g=2.0, a=0.75)\n+ Temp. Scaling (Guo 2017)\nGRL 0.2 + CORAL 0.1 on shift"]
+    compGate --> clsHead
+    rawSkip --> clsHead
+    clsHead --> objLoss
+  end
+
+  subgraph stage4e["Stage 04e Refinement (Nov Ref.)"]
+    direction TB
+    xgbStack["EmbeddingXGBStacker\n(32D Emb + Domain -> XGB)"]
+    paucOpt["CVaR pAUC Fine-Tune\n(k=0.01, m=0.20, lam=0.50)"]
+  end
+
+  typeProj --> convType
+  charCnn --> convType
+  domBert -.-> convType
+  lexProj --> convType
+  guardMod --> compGate
+  domFeat --> rawSkip
+  clsHead --> xgbStack
+  clsHead --> paucOpt
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.5px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.5px
+  classDef violetSoft fill:#DCCCFF,stroke:#874FFF,color:#0F172A,stroke-width:1.5px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.5px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.5px
+
+  class domFeat,infraFeat,asciiIn,lexIn neutral
+  class typeProj,charCnn,domBert,lexProj violetSoft
+  class convType,guardMod blueSoft
+  class compGate,rawSkip,clsHead,objLoss amberSoft
+  class xgbStack,paucOpt greenSoft

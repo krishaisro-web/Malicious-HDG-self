@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph attackFlow["Stage 06: MintA Stress Test (Nov Ref.)"]
+    direction LR
+    mintaAtt["<b>Purity-Ranked Attack</b><br/>k = 1, 2, 5, 10 edges<br/>IP, NS, Reg, Cert"]
+    cosCheck["<b>GNNGuard Defence</b><br/>Cosine prune &lt; 0.1<br/>Learnable gate beta"]
+    mintaAtt --> cosCheck
+  end
+
+  subgraph servingFlow["Stage 07: CPU Ego-Subgraph Serving"]
+    direction LR
+    egoSamp["<b>CSR [5, 2] Sampler</b><br/>Hub cache (&gt; 500)<br/>CPU only (&lt; 50 ms O4)"]
+    cpuInfer["<b>FP32 SHetGCN</b><br/>Dec: 50q/5w (7.65 ms)<br/>Nov: 500q/20w (7.92 ms)"]
+    egoSamp --> cpuInfer
+  end
+
+  subgraph rpzFlow["Stage 10: Fail-Closed RPZ (Dec Prod.)"]
+    direction LR
+    cpBound["<b>Exact 95% CP Gate</b><br/>44 / 61,164 negs<br/>Upper 0.097% &lt;= 0.10%"]
+    bindRpz["<b>BIND RPZ Zone</b><br/>7,656 rules emitted<br/>($TTL 300, CNAME .)"]
+    cpBound --> bindRpz
+  end
+
+  cosCheck ~~~ egoSamp
+  cpuInfer --> cpBound
+
+  classDef redSoft fill:#FFCDC2,stroke:#FF7556,color:#0F172A,stroke-width:1.4px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.4px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.4px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.4px
+
+  class mintaAtt redSoft
+  class cosCheck,cpBound amberSoft
+  class egoSamp,cpuInfer blueSoft
+  class bindRpz greenSoft

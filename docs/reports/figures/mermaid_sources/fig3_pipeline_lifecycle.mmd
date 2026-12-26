@@ -1,29 +1,29 @@
-flowchart LR
+flowchart TB
   subgraph prep["Stages 00 to 02: Audit and Graph Construction"]
-    direction TB
+    direction LR
     s00["Stages 00a-00c: System, VRAM\nand Device Parity Preflight"]
-    s01["Stage 01: Parse 9.3L\nDomainRadar v2 Records"]
+    s01["Stage 01: Parse 931k Raw\n-> 916k Unique FQDNs"]
     s00b["Stage 00b: Shortcut and\nMissingness Audit"]
-    s02["Stage 02: Vectorised HIN Build\n(/data Symlinks Before mkdir)"]
+    s02["Stage 02: Vectorised HIN\n2.77M Nodes, 11.64M Edges"]
     s00 --> s01 --> s00b --> s02
   end
 
-  subgraph train["Stages 03 to 04: Multi-Split Training (Strict FP32 A100)"]
-    direction TB
-    s03["Stage 03: Multi-Seed Baselines\n(--device GPU/CPU, 11 Models)"]
-    s04a["Stage 04a: GNN Random Split\n(5 Seeds + Calibration)"]
-    s04b["Stage 04b-d: Temporal (t_reg),\nGroup and Apex-Cluster Splits"]
+  subgraph train["Stages 03 to 04: Multi-Split Training (Strict FP32 GPU)"]
+    direction LR
+    s03["Stage 03: Multi-Seed Baselines\n(11 Models, 5 Seeds)"]
+    s04a["Stage 04a: GNN Random Split\n(SAGE, ATTN, SAGE_GUARD)"]
+    s04b["Stage 04b-d: Temporal (t_reg),\nGroup and Apex-Cluster (Nov Ref.)"]
     s04s["Stage 04e: Stop Rules\n(XGB Stacker + CVaR pAUC)"]
     s03 --> s04a --> s04b --> s04s
   end
 
   subgraph eval["Stages 05 to 11: Robustness, Serving and Firewall"]
-    direction TB
-    s05["Stage 05: Topological and\nFeature Ablations (GPU)"]
+    direction LR
+    s05["Stage 05: 11 Ablations\n(30 ep, Holm-Bonferroni)"]
     s06["Stage 06: 4-Surface MintA\nAttacks vs GNNGuard"]
-    s07["Stage 07: Full-Stack CPU [5, 2]\nEgo-Subgraph Latency (<10 ms)"]
-    s08["Stages 08-09: Provenance, AdaBN\nand TrafficStream EWC+Replay"]
-    s10["Stages 10-11: Clopper-Pearson + Isotonic\n0.1% FPR RPZ and .tar.gz"]
+    s07["Stage 07: CPU [5, 2] Serving\n(7.65 ms, 50q Dec / 500q Nov)"]
+    s08["Stages 08-09: Provenance\nand Streaming Audits"]
+    s10["Stages 10-11: Clopper-Pearson\n<= 0.1% FPR RPZ (7,656 Rules)"]
     s05 --> s06 --> s07 --> s08 --> s10
   end
 

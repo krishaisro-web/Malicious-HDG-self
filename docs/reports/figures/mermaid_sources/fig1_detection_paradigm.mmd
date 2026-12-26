@@ -2,9 +2,9 @@ flowchart TB
   subgraph iso["Isolated Detection Paradigms"]
     direction LR
     domQuery["Raw Domain String\nand DNS Query"]
-    lexModel["Lexical Classifiers\n(TF-IDF, CharCNN, Dom-BERT-Lite)"]
-    tabModel["Flat Tabular Ensembles\n(XGBoost, MLP)"]
-    evadeRisk["Vulnerable to Mimicked Strings\nand Obfuscated Features"]
+    lexModel["Lexical Classifiers\n(TF-IDF LogReg, 1D-CNN-DGA)"]
+    tabModel["Flat Tabular Ensembles\n(XGBoost, MLP without edges)"]
+    evadeRisk["Misses Shared Hosting\nand Readable Lures"]
     domQuery --> lexModel --> evadeRisk
     domQuery --> tabModel --> evadeRisk
   end
@@ -14,9 +14,9 @@ flowchart TB
     fqdnNode["Target FQDN Node\n(30D Features + 64B ASCII)"]
     apexTier["Apex Parent Tier\n(e2LD Co-Hosted Signals)"]
     infraHubs["Shared Infrastructure\n(IP, NS, ASN, Registrar, Cert)"]
-    iifGate["Inverse Infra Frequency\nand Completeness Gate"]
-    guardLayer["GNNGuard Cosine Pruning\n(Threshold 0.1)"]
-    certDecision["Calibrated Risk Score\nand BIND RPZ Block"]
+    iifGate["IIF Edge Gating and\nCompleteness Gate"]
+    guardLayer["Optional GNNGuard\n(Cosine Prune >= 0.1)"]
+    certDecision["Calibrated Risk Score\nand BIND RPZ (FPR <= 0.1%)"]
     fqdnNode --> apexTier --> iifGate
     fqdnNode --> infraHubs --> iifGate
     iifGate --> guardLayer --> certDecision

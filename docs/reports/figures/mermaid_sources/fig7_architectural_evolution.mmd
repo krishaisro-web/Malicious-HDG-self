@@ -1,0 +1,21 @@
+flowchart LR
+  e0["<b>Phase 0: Baseline</b><br/>30k Cohort | CPU<br/>Flat e2LD graph, CE loss<br/>Found skew &amp; drift"]
+  e1["<b>Phase 1: Pilot</b><br/>100k Cohort<br/>ijson stream, edge mask<br/>Train-only scale &amp; RPZ"]
+  e2["<b>Phase 2: Scale Prep</b><br/>Mid-Nov 2026<br/>Strict FP32, scatter fix<br/>~30x faster graph build"]
+  e3["<b>Phase 3: Full Ref.</b><br/>30 Nov 2026<br/>Dual-tier HIN, 4 splits<br/>Ablations, MintA &amp; audits"]
+  e4["<b>Production Run</b><br/>18–21 Dec 2026<br/>916k FQDNs | SAGE 0.9866<br/>7,656 RPZ | 7.65 ms CPU"]
+  e5["<b>Pending Re-runs</b><br/>After GPU Return<br/>time (t_reg), group, apex<br/>Ablations &amp; MintA"]
+
+  e0 -->|"Remove leakage"| e1 -->|"Scale up"| e2 -->|"Full pipeline"| e3 -->|"Tensor fix"| e4 -.->|"Next"| e5
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.4px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.4px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.4px
+  classDef violetSoft fill:#DCCCFF,stroke:#874FFF,color:#0F172A,stroke-width:1.4px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.4px
+
+  class e0,e5 neutral
+  class e1 amberSoft
+  class e2 blueSoft
+  class e3 violetSoft
+  class e4 greenSoft

@@ -1,0 +1,31 @@
+Malicious-HDG — Attribution and Modifications Notice
+
+Original Work
+  Licensed under the MIT License:
+  Copyright (c) 2026 ps-learner
+
+Modifications and Extensions
+  Licensed under the MIT License:
+  Copyright (c) 2026 Antala Krisha Bharatkumar
+
+  This derivative codebase substantially extends the original project with:
+  - Leak-free dual-tier heterogeneous information network (fqdn -> apex_domain)
+    construction, vectorized scaling and disjoint multi-split protocols
+    (random, temporal, bipartite group and apex-cluster).
+  - Multi-modal node feature schemas, CharCNN, IIF/hub-gated message passing
+    (SHetGCN / HGTConv), GNNGuard cosine edge pruning, Focal Loss, temperature
+    scaling, CVaR pAUC fine-tuning and EmbeddingXGBStacker.
+  - Strict FP32 A100 GPU adaptation, memory/scatter patches and HP thin-client
+    CPU execution profile.
+  - Controlled ablations, MintA structural evasion evaluation, provenance and
+    streaming drift audits, bounded CPU ego-subgraph serving benchmark and
+    Clopper-Pearson fail-closed BIND RPZ emission.
+  - Technical documentation, unit test suite and reporting assets prepared
+    during an internship at Space Applications Centre (ISRO), Ahmedabad.
+    Note: institutional copyright or internal distribution rules, if any,
+    govern official institutional deliverables separately.
+
+Third-Party Dataset Attribution
+  The pipeline operates on Zenodo DomainRadar v2 (Hranicky et al., Data in
+  Brief, 2025; CC-BY 4.0). Raw dataset files are NOT included in this codebase
+  and remain governed by their upstream license and feed terms.

@@ -1,0 +1,43 @@
+flowchart LR
+  fullGraph["<b>Base HeteroData Graph</b><br/>916,326 FQDNs<br/>2,768,929 Nodes<br/>11,642,748 Edges"]
+
+  subgraph splits["Four Disjoint Splits (assert_disjoint)"]
+    direction TB
+    spRand["<b>Random Stratified</b><br/>70 / 15 / 15 (5 seeds)"]
+    spTime["<b>Temporal Holdout</b><br/>sourced_on &amp; t_reg cutoffs"]
+    spGroup["<b>Bipartite Group</b><br/>Infra hubs &gt; 500 pruned"]
+    spApex["<b>Apex-Cluster</b><br/>Whole e2LD kept together"]
+  end
+
+  subgraph isolation["Zero-Leakage Isolation Guards"]
+    direction TB
+    topoMask["<b>Vectorised Edge Mask</b><br/>~is_domain_test[edge[0]]"]
+    trainStd["<b>TrainOnlyStandardizer</b><br/>Mean / SD fit on train only"]
+    iifFreeze["<b>Train-Only IIF Weights</b><br/>&amp; registrar entropy"]
+  end
+
+  subgraph evalOut["50/50 Disjoint Val &amp; RPZ Gate"]
+    direction TB
+    valSplit["<b>Validation Negatives</b><br/>50/50 disjoint split"]
+    tempCal["<b>cal_indices</b><br/>Temp. scaling + fixed tau"]
+    cpGate["<b>cert_indices (Fail-Closed)</b><br/>Exact 95% CP &lt;= 0.100%"]
+    valSplit --> tempCal
+    valSplit --> cpGate
+    tempCal -. "tau" .-> cpGate
+  end
+
+  fullGraph --> spRand & spTime & spGroup & spApex
+  spRand & spTime & spGroup & spApex --> topoMask
+  topoMask --> trainStd --> iifFreeze --> valSplit
+
+  classDef neutral fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:1.4px
+  classDef blueSoft fill:#C2E5FF,stroke:#3DADFF,color:#0F172A,stroke-width:1.4px
+  classDef amberSoft fill:#FFECBD,stroke:#E5A93B,color:#0F172A,stroke-width:1.4px
+  classDef violetSoft fill:#DCCCFF,stroke:#874FFF,color:#0F172A,stroke-width:1.4px
+  classDef greenSoft fill:#CDF4D3,stroke:#4AB85C,color:#0F172A,stroke-width:1.4px
+
+  class fullGraph neutral
+  class spRand,spTime,spGroup,spApex blueSoft
+  class topoMask,trainStd,iifFreeze amberSoft
+  class valSplit,tempCal violetSoft
+  class cpGate greenSoft

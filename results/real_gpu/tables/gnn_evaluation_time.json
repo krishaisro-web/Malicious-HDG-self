@@ -1,0 +1,1427 @@
+{
+  "is_fixture": false,
+  "is_smoke": false,
+  "split_type": "time",
+  "variants": {
+    "sage": {
+      "num_seeds": 5,
+      "split_type": "time",
+      "roc_auc_mean": 0.7066,
+      "roc_auc_std": 0.0585,
+      "f1_mean": 0.0463,
+      "f1_std": 0.0069,
+      "pr_auc_mean": 0.029,
+      "pr_auc_std": 0.005,
+      "tpr_at_0.1pct_fpr_mean": 0.2898,
+      "runs": [
+        {
+          "roc_auc": 0.6669,
+          "pr_auc": 0.025,
+          "f1": 0.0428,
+          "precision": 0.0221,
+          "recall": 0.7061,
+          "specificity": 0.547,
+          "threshold": 0.795,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 4569,
+            "tn": 244289,
+            "fp": 202272,
+            "fn": 1902
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.63,
+              "threshold": 0.8209,
+              "realised_test_fpr": 0.39458,
+              "f1_at_operating_point": 0.0437,
+              "precision_at_operating_point": 0.0226,
+              "recall_at_operating_point": 0.63,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0159,
+                "pi_0.1pct": 0.0016
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1793,
+              "threshold": 0.9302,
+              "realised_test_fpr": 0.111935,
+              "f1_at_operating_point": 0.0403,
+              "precision_at_operating_point": 0.0227,
+              "recall_at_operating_point": 0.1793,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0159,
+                "pi_0.1pct": 0.0016
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.6669,
+              "ci_lower": 0.6616,
+              "ci_upper": 0.6724,
+              "std": 0.0028
+            },
+            "pr_auc": {
+              "point": 0.0251,
+              "ci_lower": 0.0237,
+              "ci_upper": 0.0267,
+              "std": 0.0007
+            },
+            "f1": {
+              "point": 0.0428,
+              "ci_lower": 0.0416,
+              "ci_upper": 0.0441,
+              "std": 0.0006
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.6714,
+                "f1": 0.0468
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6333,
+                "f1": 0.0209
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.547
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.689
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.7464
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.706
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.795,
+            "temperature": 1.05,
+            "epochs_trained": 84,
+            "best_val_auc": 0.9675,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_time_seed_42.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7655,
+          "pr_auc": 0.0352,
+          "f1": 0.0561,
+          "precision": 0.0291,
+          "recall": 0.7739,
+          "specificity": 0.6256,
+          "threshold": 0.945,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 5008,
+            "tn": 279375,
+            "fp": 167186,
+            "fn": 1463
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.7316,
+              "threshold": 0.9597,
+              "realised_test_fpr": 0.333786,
+              "f1_at_operating_point": 0.0591,
+              "precision_at_operating_point": 0.0308,
+              "recall_at_operating_point": 0.7316,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0217,
+                "pi_0.1pct": 0.0022
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.3097,
+              "threshold": 0.9972,
+              "realised_test_fpr": 0.095765,
+              "f1_at_operating_point": 0.0782,
+              "precision_at_operating_point": 0.0448,
+              "recall_at_operating_point": 0.3097,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0316,
+                "pi_0.1pct": 0.0032
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7655,
+              "ci_lower": 0.7603,
+              "ci_upper": 0.7703,
+              "std": 0.0025
+            },
+            "pr_auc": {
+              "point": 0.0353,
+              "ci_lower": 0.034,
+              "ci_upper": 0.0366,
+              "std": 0.0007
+            },
+            "f1": {
+              "point": 0.056,
+              "ci_lower": 0.0545,
+              "ci_upper": 0.0575,
+              "std": 0.0008
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7877,
+                "f1": 0.0639
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6521,
+                "f1": 0.02
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.6256
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.7513
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.8273
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.7739
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.945,
+            "temperature": 0.4209,
+            "epochs_trained": 193,
+            "best_val_auc": 0.9871,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_time_seed_1337.pt"
+          }
+        },
+        {
+          "roc_auc": 0.6127,
+          "pr_auc": 0.0214,
+          "f1": 0.0368,
+          "precision": 0.0189,
+          "recall": 0.748,
+          "specificity": 0.4369,
+          "threshold": 0.69,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 4840,
+            "tn": 195099,
+            "fp": 251462,
+            "fn": 1631
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.6157,
+              "threshold": 0.7163,
+              "realised_test_fpr": 0.460078,
+              "f1_at_operating_point": 0.0369,
+              "precision_at_operating_point": 0.019,
+              "recall_at_operating_point": 0.6157,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0133,
+                "pi_0.1pct": 0.0013
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1742,
+              "threshold": 0.8089,
+              "realised_test_fpr": 0.128081,
+              "f1_at_operating_point": 0.0348,
+              "precision_at_operating_point": 0.0193,
+              "recall_at_operating_point": 0.1742,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0135,
+                "pi_0.1pct": 0.0014
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.6126,
+              "ci_lower": 0.6067,
+              "ci_upper": 0.6189,
+              "std": 0.0031
+            },
+            "pr_auc": {
+              "point": 0.0214,
+              "ci_lower": 0.0201,
+              "ci_upper": 0.0227,
+              "std": 0.0007
+            },
+            "f1": {
+              "point": 0.0368,
+              "ci_lower": 0.0358,
+              "ci_upper": 0.0378,
+              "std": 0.0005
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.6156,
+                "f1": 0.0396
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.5746,
+                "f1": 0.019
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.4369
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.7367
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.7744
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.7479
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.69,
+            "temperature": 1.5824,
+            "epochs_trained": 89,
+            "best_val_auc": 0.9644,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_time_seed_2024.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7587,
+          "pr_auc": 0.0323,
+          "f1": 0.0521,
+          "precision": 0.0269,
+          "recall": 0.841,
+          "specificity": 0.5589,
+          "threshold": 0.94,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 5442,
+            "tn": 249575,
+            "fp": 196986,
+            "fn": 1029
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.762,
+              "threshold": 0.9613,
+              "realised_test_fpr": 0.353248,
+              "f1_at_operating_point": 0.0583,
+              "precision_at_operating_point": 0.0303,
+              "recall_at_operating_point": 0.762,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0213,
+                "pi_0.1pct": 0.0022
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.246,
+              "threshold": 0.9964,
+              "realised_test_fpr": 0.093425,
+              "f1_at_operating_point": 0.064,
+              "precision_at_operating_point": 0.0368,
+              "recall_at_operating_point": 0.246,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0259,
+                "pi_0.1pct": 0.0026
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7587,
+              "ci_lower": 0.7544,
+              "ci_upper": 0.7636,
+              "std": 0.0024
+            },
+            "pr_auc": {
+              "point": 0.0324,
+              "ci_lower": 0.0312,
+              "ci_upper": 0.0336,
+              "std": 0.0006
+            },
+            "f1": {
+              "point": 0.0521,
+              "ci_lower": 0.0508,
+              "ci_upper": 0.0535,
+              "std": 0.0007
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7778,
+                "f1": 0.0579
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6747,
+                "f1": 0.0234
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.5589
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.832
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.862
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.841
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.94,
+            "temperature": 0.4086,
+            "epochs_trained": 200,
+            "best_val_auc": 0.9845,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_time_seed_777.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7292,
+          "pr_auc": 0.0311,
+          "f1": 0.0437,
+          "precision": 0.0224,
+          "recall": 0.8989,
+          "specificity": 0.4314,
+          "threshold": 0.95,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 5817,
+            "tn": 192645,
+            "fp": 253916,
+            "fn": 654
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.8816,
+              "threshold": 0.9576,
+              "realised_test_fpr": 0.544483,
+              "f1_at_operating_point": 0.0447,
+              "precision_at_operating_point": 0.0229,
+              "recall_at_operating_point": 0.8816,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0161,
+                "pi_0.1pct": 0.0016
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.5399,
+              "threshold": 0.9941,
+              "realised_test_fpr": 0.245371,
+              "f1_at_operating_point": 0.0585,
+              "precision_at_operating_point": 0.0309,
+              "recall_at_operating_point": 0.5399,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0217,
+                "pi_0.1pct": 0.0022
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7291,
+              "ci_lower": 0.7241,
+              "ci_upper": 0.734,
+              "std": 0.0025
+            },
+            "pr_auc": {
+              "point": 0.0311,
+              "ci_lower": 0.0298,
+              "ci_upper": 0.0327,
+              "std": 0.0007
+            },
+            "f1": {
+              "point": 0.0437,
+              "ci_lower": 0.0427,
+              "ci_upper": 0.0447,
+              "std": 0.0005
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7413,
+                "f1": 0.0474
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6637,
+                "f1": 0.0208
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.4314
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.8877
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.9253
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.8989
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.95,
+            "temperature": 0.4046,
+            "epochs_trained": 200,
+            "best_val_auc": 0.984,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_sage_time_seed_999.pt"
+          }
+        }
+      ]
+    },
+    "attn": {
+      "num_seeds": 5,
+      "split_type": "time",
+      "roc_auc_mean": 0.7494,
+      "roc_auc_std": 0.038,
+      "f1_mean": 0.0663,
+      "f1_std": 0.0045,
+      "pr_auc_mean": 0.0348,
+      "pr_auc_std": 0.0055,
+      "tpr_at_0.1pct_fpr_mean": 0.0814,
+      "runs": [
+        {
+          "roc_auc": 0.7831,
+          "pr_auc": 0.0402,
+          "f1": 0.07,
+          "precision": 0.0369,
+          "recall": 0.6741,
+          "specificity": 0.7452,
+          "threshold": 0.935,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 4362,
+            "tn": 332784,
+            "fp": 113777,
+            "fn": 2109
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.6324,
+              "threshold": 0.9451,
+              "realised_test_fpr": 0.226155,
+              "f1_at_operating_point": 0.0734,
+              "precision_at_operating_point": 0.0389,
+              "recall_at_operating_point": 0.6324,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0275,
+                "pi_0.1pct": 0.0028
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1202,
+              "threshold": 0.9953,
+              "realised_test_fpr": 0.043584,
+              "f1_at_operating_point": 0.0583,
+              "precision_at_operating_point": 0.0384,
+              "recall_at_operating_point": 0.1202,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0271,
+                "pi_0.1pct": 0.0028
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7831,
+              "ci_lower": 0.7784,
+              "ci_upper": 0.7877,
+              "std": 0.0024
+            },
+            "pr_auc": {
+              "point": 0.0403,
+              "ci_lower": 0.0387,
+              "ci_upper": 0.0423,
+              "std": 0.0009
+            },
+            "f1": {
+              "point": 0.07,
+              "ci_lower": 0.068,
+              "ci_upper": 0.0721,
+              "std": 0.001
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.8075,
+                "f1": 0.0839
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6576,
+                "f1": 0.0202
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.7452
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.6458
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.7407
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.6742
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.935,
+            "temperature": 0.4727,
+            "epochs_trained": 198,
+            "best_val_auc": 0.991,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_time_seed_42.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7936,
+          "pr_auc": 0.0412,
+          "f1": 0.0723,
+          "precision": 0.0381,
+          "recall": 0.7095,
+          "specificity": 0.7405,
+          "threshold": 0.945,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 4591,
+            "tn": 330660,
+            "fp": 115901,
+            "fn": 1880
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.6528,
+              "threshold": 0.955,
+              "realised_test_fpr": 0.220902,
+              "f1_at_operating_point": 0.0773,
+              "precision_at_operating_point": 0.0411,
+              "recall_at_operating_point": 0.6528,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.029,
+                "pi_0.1pct": 0.0029
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.1589,
+              "threshold": 0.9936,
+              "realised_test_fpr": 0.047834,
+              "f1_at_operating_point": 0.0712,
+              "precision_at_operating_point": 0.0459,
+              "recall_at_operating_point": 0.1589,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0325,
+                "pi_0.1pct": 0.0033
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7936,
+              "ci_lower": 0.7887,
+              "ci_upper": 0.7981,
+              "std": 0.0024
+            },
+            "pr_auc": {
+              "point": 0.0413,
+              "ci_lower": 0.0397,
+              "ci_upper": 0.0429,
+              "std": 0.0008
+            },
+            "f1": {
+              "point": 0.0723,
+              "ci_lower": 0.0703,
+              "ci_upper": 0.0743,
+              "std": 0.001
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.8149,
+                "f1": 0.0847
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6793,
+                "f1": 0.0258
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.7405
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.6993
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.7334
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.7094
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.945,
+            "temperature": 0.4359,
+            "epochs_trained": 114,
+            "best_val_auc": 0.9858,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_time_seed_1337.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7589,
+          "pr_auc": 0.0358,
+          "f1": 0.0655,
+          "precision": 0.0346,
+          "recall": 0.618,
+          "specificity": 0.7499,
+          "threshold": 0.945,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 3999,
+            "tn": 334863,
+            "fp": 111698,
+            "fn": 2472
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.556,
+              "threshold": 0.9565,
+              "realised_test_fpr": 0.209438,
+              "f1_at_operating_point": 0.0695,
+              "precision_at_operating_point": 0.037,
+              "recall_at_operating_point": 0.556,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0261,
+                "pi_0.1pct": 0.0027
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0536,
+              "threshold": 0.9965,
+              "realised_test_fpr": 0.037672,
+              "f1_at_operating_point": 0.0294,
+              "precision_at_operating_point": 0.0202,
+              "recall_at_operating_point": 0.0536,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0142,
+                "pi_0.1pct": 0.0014
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7588,
+              "ci_lower": 0.7539,
+              "ci_upper": 0.7636,
+              "std": 0.0026
+            },
+            "pr_auc": {
+              "point": 0.0358,
+              "ci_lower": 0.0341,
+              "ci_upper": 0.0376,
+              "std": 0.0009
+            },
+            "f1": {
+              "point": 0.0654,
+              "ci_lower": 0.0635,
+              "ci_upper": 0.0675,
+              "std": 0.001
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7782,
+                "f1": 0.0764
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6545,
+                "f1": 0.0208
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.7499
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.5934
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.6758
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.6179
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.945,
+            "temperature": 0.473,
+            "epochs_trained": 116,
+            "best_val_auc": 0.9751,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_time_seed_2024.pt"
+          }
+        },
+        {
+          "roc_auc": 0.6955,
+          "pr_auc": 0.029,
+          "f1": 0.0647,
+          "precision": 0.036,
+          "recall": 0.3132,
+          "specificity": 0.8786,
+          "threshold": 0.595,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 2027,
+            "tn": 392358,
+            "fp": 54203,
+            "fn": 4444
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.2214,
+              "threshold": 0.6071,
+              "realised_test_fpr": 0.081489,
+              "f1_at_operating_point": 0.0647,
+              "precision_at_operating_point": 0.0379,
+              "recall_at_operating_point": 0.2214,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0267,
+                "pi_0.1pct": 0.0027
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0464,
+              "threshold": 0.6587,
+              "realised_test_fpr": 0.020485,
+              "f1_at_operating_point": 0.0377,
+              "precision_at_operating_point": 0.0318,
+              "recall_at_operating_point": 0.0464,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0223,
+                "pi_0.1pct": 0.0023
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.6956,
+              "ci_lower": 0.6895,
+              "ci_upper": 0.7017,
+              "std": 0.0031
+            },
+            "pr_auc": {
+              "point": 0.0291,
+              "ci_lower": 0.028,
+              "ci_upper": 0.0303,
+              "std": 0.0006
+            },
+            "f1": {
+              "point": 0.0648,
+              "ci_lower": 0.0622,
+              "ci_upper": 0.0675,
+              "std": 0.0014
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7073,
+                "f1": 0.0866
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6415,
+                "f1": 0.0167
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.8786
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.3319
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.2692
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.3133
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.595,
+            "temperature": 2.9832,
+            "epochs_trained": 86,
+            "best_val_auc": 0.927,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_time_seed_777.pt"
+          }
+        },
+        {
+          "roc_auc": 0.7157,
+          "pr_auc": 0.028,
+          "f1": 0.0592,
+          "precision": 0.0313,
+          "recall": 0.5559,
+          "specificity": 0.7505,
+          "threshold": 0.685,
+          "test_counts": {
+            "total": 453032,
+            "positives": 6471,
+            "negatives": 446561,
+            "sample_prevalence": 0.0143
+          },
+          "confusion_matrix": {
+            "tp": 3597,
+            "tn": 335157,
+            "fp": 111404,
+            "fn": 2874
+          },
+          "operating_points": {
+            "tpr_at_1.0pct_fpr": {
+              "tpr": 0.4108,
+              "threshold": 0.7116,
+              "realised_test_fpr": 0.161002,
+              "f1_at_operating_point": 0.0656,
+              "precision_at_operating_point": 0.0357,
+              "recall_at_operating_point": 0.4108,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0251,
+                "pi_0.1pct": 0.0025
+              },
+              "expected_fp": 4466,
+              "warning": null
+            },
+            "tpr_at_0.1pct_fpr": {
+              "tpr": 0.0281,
+              "threshold": 0.8369,
+              "realised_test_fpr": 0.038299,
+              "f1_at_operating_point": 0.0153,
+              "precision_at_operating_point": 0.0105,
+              "recall_at_operating_point": 0.0281,
+              "prevalence_adjusted_precision": {
+                "pi_1.0pct": 0.0074,
+                "pi_0.1pct": 0.0007
+              },
+              "expected_fp": 447,
+              "warning": null
+            }
+          },
+          "bootstrap_ci": {
+            "roc_auc": {
+              "point": 0.7155,
+              "ci_lower": 0.7101,
+              "ci_upper": 0.7212,
+              "std": 0.0028
+            },
+            "pr_auc": {
+              "point": 0.028,
+              "ci_lower": 0.0271,
+              "ci_upper": 0.029,
+              "std": 0.0005
+            },
+            "f1": {
+              "point": 0.0592,
+              "ci_lower": 0.0575,
+              "ci_upper": 0.061,
+              "std": 0.0009
+            }
+          },
+          "breakdowns": {
+            "by_resolution": {
+              "resolved": {
+                "count": 376247,
+                "roc_auc": 0.7367,
+                "f1": 0.0715
+              },
+              "no_ip": {
+                "count": 76785,
+                "roc_auc": 0.6236,
+                "f1": 0.0202
+              }
+            },
+            "by_source": {
+              "../../virus-total/finished_collections/benign_groundtruth2312.txt": {
+                "count": 446561,
+                "accuracy": 0.7505
+              },
+              "Github": {
+                "count": 4543,
+                "accuracy": 0.5417
+              },
+              "URLhaus": {
+                "count": 1928,
+                "accuracy": 0.5892
+              }
+            },
+            "by_malware_family": {
+              "unknown": {
+                "count": 6470,
+                "detection_rate_recall": 0.5558
+              }
+            }
+          },
+          "training_metadata": {
+            "chosen_lr": 0.005,
+            "lr_grid": [
+              0.001,
+              0.003,
+              0.005
+            ],
+            "loss_type": "focal",
+            "focal_gamma": 2.0,
+            "focal_alpha": 0.75,
+            "use_class_weights": false,
+            "threshold_criterion": "f0.5",
+            "calibrated_threshold": 0.685,
+            "temperature": 1.305,
+            "epochs_trained": 84,
+            "best_val_auc": 0.956,
+            "checkpoint_path": "/data/rohit-Malicious-HDG/Malicious-HDG-self/artifacts/checkpoints/real_gpu/gnn_attn_time_seed_999.pt"
+          }
+        }
+      ]
+    }
+  },
+  "paired_comparisons": {
+    "sage_vs_attn": {
+      "per_seed": {
+        "42": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 15064.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 15064,
+            "discordant_b_better": 103352,
+            "contingency_table": [
+              [
+                233794,
+                15064
+              ],
+              [
+                103352,
+                100822
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.1161,
+            "ci_lower": -0.1196,
+            "ci_upper": -0.1127,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "1337": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 4298.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 4298,
+            "discordant_b_better": 55166,
+            "contingency_table": [
+              [
+                280085,
+                4298
+              ],
+              [
+                55166,
+                113483
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.0281,
+            "ci_lower": -0.03,
+            "ci_upper": -0.0262,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "2024": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 5121.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 5121,
+            "discordant_b_better": 144044,
+            "contingency_table": [
+              [
+                194818,
+                5121
+              ],
+              [
+                144044,
+                109049
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": -0.1462,
+            "ci_lower": -0.1505,
+            "ci_upper": -0.1418,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "777": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 5963.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 5963,
+            "discordant_b_better": 145331,
+            "contingency_table": [
+              [
+                249054,
+                5963
+              ],
+              [
+                145331,
+                52684
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": 0.0632,
+            "ci_lower": 0.0587,
+            "ci_upper": 0.0674,
+            "pvalue_two_sided": 0.0
+          }
+        },
+        "999": {
+          "mcnemar": {
+            "exact_statistic_min_b_c": 13286.0,
+            "pvalue": 0.0,
+            "discordant_a_better": 13286,
+            "discordant_b_better": 153578,
+            "contingency_table": [
+              [
+                185176,
+                13286
+              ],
+              [
+                153578,
+                100992
+              ]
+            ],
+            "interpretation": "statistically significant difference"
+          },
+          "bootstrap_auc_diff": {
+            "mean_diff": 0.0136,
+            "ci_lower": 0.0095,
+            "ci_upper": 0.0179,
+            "pvalue_two_sided": 0.0
+          }
+        }
+      },
+      "cross_seed_summary": {
+        "num_evaluated_seeds": 5,
+        "mean_paired_auc_difference": -0.0427,
+        "mcnemar_significant_seeds_count": 5,
+        "auc_significant_seeds_count": 5,
+        "all_seeds_auc_significant": true
+      },
+      "pooled_summary": {
+        "mcnemar": {
+          "exact_statistic_min_b_c": 43732.0,
+          "pvalue": 0.0,
+          "discordant_a_better": 43732,
+          "discordant_b_better": 601471,
+          "contingency_table": [
+            [
+              1142927,
+              43732
+            ],
+            [
+              601471,
+              477030
+            ]
+          ],
+          "interpretation": "statistically significant difference"
+        },
+        "bootstrap_auc_diff": {
+          "mean_diff": -0.0135,
+          "ci_lower": -0.0173,
+          "ci_upper": -0.0093,
+          "pvalue_two_sided": 0.0
+        },
+        "warning": "Overlapping test cohorts across random seeds mean naive pooled tests have correlated observations. Refer to cross_seed_summary and per_seed results for uninflated degrees of freedom."
+      }
+    }
+  }
+}

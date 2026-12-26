@@ -4,7 +4,7 @@
 **Status**: APPROVED PROTOCOL SPECIFICATION (Incorporating Reviewer Feedback)  
 **Target Hardware**: NVIDIA A100-SXM4-80GB (Remote Shared Compute Node) | CPU Reference (ISRO 48-Core Server / Apple Silicon Workstation)  
 **Applicability**: Zenodo DomainRadar v2 (100k Benchmark Cohort & Full-Corpus Extension)  
-**Companion Documents**: [`docs/analysis_plan.md`](file:///Users/urvagandhi/Developer/Personal/Krisha/Malicious-HDG-self/docs/analysis_plan.md), [`docs/ENGINEERING_DECISIONS.md`](file:///Users/urvagandhi/Developer/Personal/Krisha/Malicious-HDG-self/docs/ENGINEERING_DECISIONS.md)
+**Companion Documents**: [`docs/analysis_plan.md`](analysis_plan.md), [`docs/guides/ENGINEERING_DECISIONS.md`](guides/ENGINEERING_DECISIONS.md)
 
 ---
 
